@@ -1,0 +1,9 @@
+HƯỚNG DẪN GỬI CHO AI KHÁC
+
+Gửi kèm source ZIP mới nhất và AI_HANDOFF.md, rồi dán đoạn dưới đây:
+
+Bạn tiếp nối dự án TinezMathSpace của tôi. Hãy đọc AGENTS.md, AI_HANDOFF.md, README.md và VERIFICATION.md trước khi sửa. Hồ sơ mô tả source, không chứng nhận mọi dịch vụ đã live. Giữ yêu cầu đã chốt và bảo mật Auth/RLS; không giả định Supabase, Google Sheet hoặc preview chia sẻ đã kết nối thành công. Hãy xác nhận ngắn gọn trạng thái bạn hiểu, kiểm tra phần code liên quan rồi thực hiện yêu cầu mới của tôi với phạm vi gọn và kiểm thử thiết yếu. Không hứa thời gian hoặc khả năng đo/giữ chính xác hạn mức ChatGPT. Sau khi làm xong, cập nhật hồ sơ bàn giao và gửi file tải trực tiếp.
+
+Yêu cầu mới của tôi: [ghi việc bạn muốn AI thực hiện ở đây].
+
+Lưu ý: nếu chỉ gửi AI_HANDOFF.md mà không gửi source/quyền đọc repository, AI mới chỉ hiểu bối cảnh, chưa thể sửa website. Không gửi API key, password hoặc .env thật vào chat.
