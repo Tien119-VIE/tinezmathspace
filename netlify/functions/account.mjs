@@ -2,7 +2,7 @@ import {authorize,body,checked,fail,response,errorResponse,service} from './lib/
 export default async request=>{try{
  const {db,user}=await authorize(request,false),b=await body(request);
  if(b.action==='password'){
-  if(typeof b.password!=='string'||b.password.length<12||!b.currentPassword)throw fail('Nhập mật khẩu hiện tại và mật khẩu mới ít nhất 12 ký tự.');
+  if(typeof b.password!=='string'||b.password.length<6||!b.currentPassword)throw fail('Nhập mật khẩu hiện tại và mật khẩu mới ít nhất 6 ký tự.');
   // Reauthenticate without replacing the browser's current session.
   const reauth=service();const {error}=await reauth.auth.signInWithPassword({email:user.email,password:b.currentPassword});if(error)throw fail('Mật khẩu hiện tại không đúng.',403);
   await reauth.auth.signOut({scope:'local'});

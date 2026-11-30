@@ -4,7 +4,7 @@ import {validateContent} from '../../shared/content.mjs';
 export default async request=>{try{
  const {db,user}=await authorize(request),b=await body(request);let result={ok:true};
  if(b.action==='createUser'){
-  if(typeof b.email!=='string'||typeof b.password!=='string'||b.password.length<12)throw fail('Email và mật khẩu ít nhất 12 ký tự là bắt buộc.');
+  if(typeof b.email!=='string'||typeof b.password!=='string'||b.password.length<6)throw fail('Email và mật khẩu ít nhất 6 ký tự là bắt buộc.');
   const data=checked(await db.auth.admin.createUser({email:b.email,password:b.password,email_confirm:true,user_metadata:{display_name:String(b.name||'')}}));result={id:data.user.id};
  }else if(['lockUser','resetPassword'].includes(b.action)){
   if(b.id===user.id)throw fail('Không tự khóa hoặc reset tại đây. Dùng mục tài khoản.');
@@ -14,7 +14,7 @@ export default async request=>{try{
    // RLS checks this on each request, including existing access tokens.
    checked(await db.from('profiles').update({active:b.active}).eq('id',b.id));
    checked(await db.auth.admin.updateUserById(b.id,{ban_duration:b.active?'none':'876000h'}));
-  }else{if(typeof b.password!=='string'||b.password.length<12)throw fail('Mật khẩu ít nhất 12 ký tự.');checked(await db.auth.admin.updateUserById(b.id,{password:b.password}));}
+  }else{if(typeof b.password!=='string'||b.password.length<6)throw fail('Mật khẩu ít nhất 6 ký tự.');checked(await db.auth.admin.updateUserById(b.id,{password:b.password}));}
  }else if(b.action==='enroll'){
   if(!Array.isArray(b.courses)||b.courses.some(x=>typeof x!=='string'))throw fail('Danh sách khóa không hợp lệ.');
   checked(await db.rpc('set_enrollments',{uid:b.id,course_ids:[...new Set(b.courses)]}));
