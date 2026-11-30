@@ -1,26 +1,21 @@
 import React from 'react';
 
+const labels = ['Miền giữa hai cung','Vật thể khoan lỗ','Đa giác 12 đỉnh','Hình cầu và thiết diện','Sơ đồ tam giác'];
+const vertices = Array.from({length:12}, (_, i) => {
+  const a = i * Math.PI / 6;
+  return [80 + 29 * Math.sin(a), 43 - 29 * Math.cos(a)];
+});
+
+const drawings = [
+  <g><path d="M47 54Q80 17 113 54Q80 42 47 54Z" fill="#cdddf5" stroke="none"/><path d="M13 69h134m-67 8V9" stroke="#9cb0c8"/><path d="M22 69a58 25 0 0 1 116 0M43 69a37 37 0 0 1 74 0"/><text x="76" y="40">H</text></g>,
+  <g><ellipse cx="43" cy="42" rx="32" ry="24" fill="#e1f1eb"/><ellipse cx="113" cy="42" rx="32" ry="24" fill="#e1f1eb"/><path d="M7 42h143" strokeDasharray="3 3"/><path d="M17 36h53m-53 12h53" strokeDasharray="2 3"/><path d="M83 36h60v12H83z" fill="#fff" strokeWidth="1"/><path d="M43 19v46m70-46v46" opacity=".55"/></g>,
+  <g><polygon points={vertices.map(point => point.join(',')).join(' ')} fill="#f2eafb"/>{vertices.map(([x,y], i) => <circle key={i} cx={x} cy={y} r="2" fill="currentColor"/>)}<text x="75" y="10">A₁</text><text x="111" y="44">A₄</text><text x="75" y="83">A₇</text><text x="29" y="44">A₁₀</text></g>,
+  <g><path d="m8 62 17-21h22l16 21zM25 41l11-9h23l17 18-13 12M47 41l12-9" fill="#f7ecdb"/><circle cx="114" cy="43" r="29" fill="#f7ecdb"/><ellipse cx="114" cy="43" rx="29" ry="8" strokeDasharray="3 3"/><ellipse cx="134" cy="43" rx="5" ry="20" fill="#e9cc9e"/><path d="M82 43h68m-36 34V8" strokeDasharray="3 3"/><text x="139" y="70">H</text></g>,
+  <g><path d="M80 13 42 68h76Z"/>{[[80,13,'A'],[42,68,'B'],[118,68,'C'],[61,40,'M'],[99,40,'P'],[80,68,'N']].map(([x,y,label]) => <g key={label}><circle cx={x} cy={y} r="9" fill="#eff5fd"/><text x={x} y={y+3} textAnchor="middle">{label}</text></g>)}</g>
+];
+
 export function MathArt() {
-  return (
-    <figure className="math-sketch" aria-hidden="true">
-      <svg viewBox="0 0 430 206" fill="none">
-        <path d="M16 35H414M16 62H414M16 89H414M16 116H414M16 143H414M16 170H414M43 20V183M70 20V183M97 20V183M124 20V183M151 20V183M178 20V183M205 20V183M232 20V183M259 20V183M286 20V183M313 20V183M340 20V183M367 20V183M394 20V183" stroke="#e1ebf6"/>
-        <ellipse cx="137" cy="115" rx="112" ry="76" fill="#eaf1ff" fillOpacity=".73"/>
-        <path d="M20 116H257m-7-4 7 4-7 4M124 181V27m-4 7 4-7 4 7" stroke="#a0b6d2" strokeWidth="1.4"/>
-        <path d="M46 62Q124 234 202 62" stroke="#527ec9" strokeWidth="3.3" strokeLinecap="round"/>
-        <path d="M43 148C73 148 77 70 114 70s50 70 93 70c12 0 23-6 33-16" stroke="#479a8e" strokeWidth="3.3" strokeLinecap="round"/>
-        <circle cx="124" cy="148" r="3" fill="#527ec9"/>
-        <text x="177" y="48" fill="#4b699e" fontFamily="Georgia, serif" fontSize="19" fontStyle="italic">f(x)</text>
-        <text x="260" y="121" fill="#607998" fontFamily="Georgia, serif" fontSize="13">x</text>
-        <text x="132" y="30" fill="#607998" fontFamily="Georgia, serif" fontSize="13">y</text>
-        <circle cx="335" cy="90" r="48" fill="#f1ecfb" stroke="#d6c9ed" strokeWidth="1.2"/>
-        <path d="M335 42l42 72h-84z" fill="#dfd4f2" stroke="#987dbc" strokeWidth="1.8" strokeLinejoin="round"/>
-        <path d="M314 78h42m-42 0 21 36m21-36-21 36" stroke="#987dbc" strokeOpacity=".75" strokeWidth="1.3"/>
-        <g fill="#987dbc">
-          <circle cx="335" cy="42" r="3"/><circle cx="377" cy="114" r="3"/><circle cx="293" cy="114" r="3"/>
-        </g>
-        <path d="M369 151h22m-11-11v22" stroke="#d4a24f" strokeWidth="2.2" strokeLinecap="round"/>
-      </svg>
-    </figure>
-  );
+  return <figure className="math-sketch exam-sketch" aria-label="Năm hình minh họa đề Toán">
+    {drawings.map((drawing, i) => <svg key={labels[i]} className={'exam-figure exam-figure-'+i} viewBox="0 0 160 86" role="img" aria-label={labels[i]}><g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">{drawing}</g></svg>)}
+  </figure>;
 }

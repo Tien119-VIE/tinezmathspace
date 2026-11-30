@@ -114,4 +114,12 @@
   .course-meter { justify-self:start; padding:8px 11px; }
 }
 
-.course-view :is(button,input):focus-visible,.sidebar .nav:focus-visible{outline:2px solid var(--color-tinez-focus);outline-offset:3px}
+.course-view :is(button,input):focus-visible,.sidebar .nav:focus-visible{outline:2px solid var(--color-tinez-focus);outline-offset:3px}.math-sketch.exam-sketch { width:min(44%,460px); display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+.exam-sketch .exam-figure { grid-column:span 2; padding:3px; border-radius:12px; background:#f0f5fd; color:#466da3; }
+.exam-sketch .exam-figure-1 { background:#eef7f1; color:#438372; }
+.exam-sketch .exam-figure-2 { background:#f5f0fb; color:#7e60a6; }
+.exam-sketch .exam-figure-3 { grid-column:2 / span 2; background:#faf5ec; color:#946428; }
+.exam-sketch text { fill:currentColor; stroke:none; font:10px Georgia,serif; }
+.brand-icon svg { display:block; width:100%; height:100%; }
+.login-art .math-sketch.exam-sketch { width:min(100%,430px); }
+@media(max-width:680px) { .math-sketch.exam-sketch { width:min(100%,360px); } }
