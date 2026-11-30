@@ -254,3 +254,8 @@ Những thứ đã hoãn có chủ đích: mã kích hoạt (admin cấp khóa �
 Trang https://musical-truffle-395188.netlify.app/ hiện trả HTTP 200 (thay cho 401 quan sát trước đó), HTML là bản v1.1 với /assets/index-CtGX0sXF.js và /assets/index-DyzJLWDl.css. Cả hai URL asset trả HTTP 404, Content-Type text/html. Đây là nguyên nhân xác định được của màn hình trắng; chưa biết thao tác upload nào gây thiếu/sai đường dẫn. Không kết luận do Supabase hoặc do người dùng thao tác sai.
 
 Đã cung cấp gói riêng TinezMathSpace-SUA-LOI-TRANG-TRANG.zip: demo v1.2 gộp JS/CSS vào index.html, kèm ảnh thumbnail. Kiểm cú pháp JS đạt và HTML không còn phụ thuộc /assets/. Gói này dành cho triển khai demo tĩnh; source production và dist chuẩn vẫn giữ JS/CSS tách rời, không thay security headers. Nếu CSP hosting chặn inline, dùng gói dist chuẩn đầy đủ, không tắt CSP. Chưa upload gói sửa lên site, chưa xác nhận chạy thực tế sau thay thế.
+
+## Theme refresh từ ZIP của chủ dự án — 30/11/2026
+
+Chủ dự án xác nhận đã kết nối GitHub/Supabase, chưa đồng bộ Sheet. Các trạng thái chưa cấu hình ở phần lịch sử không còn phản ánh đầy đủ môi trường của chủ dự án; agent chưa tự kiểm chứng đăng nhập thật.
+Thay src/MathArt.jsx và src/refresh.css, thêm 5 ảnh gốc vào public/math-gallery. Ảnh thứ sáu là ảnh cụm hình cũ để chỉ vị trí cần thay, không thêm vào gallery. Giữ nguyên công thức/số đo/ký hiệu bằng cách sao chép nguyên ảnh, không dùng ảnh tạo sinh. Dialog xem lớn có nút đóng và Escape qua native dialog. Không thay main/client/Admin, Functions/SQL/shared hoặc cấu hình Netlify, package và lockfile. Xem THEME-UPDATE.md để cập nhật chỉ các file giao diện qua repository hiện tại. Không chạy lại schema.sql và không dùng dist demo ghi đè site thật.
