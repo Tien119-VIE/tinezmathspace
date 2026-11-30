@@ -1,11 +1,26 @@
-import React,{useRef,useState} from 'react';
-const figures=[
- {id:1,title:'Miền phẳng & đường cong',tag:'GIẢI TÍCH',alt:'Hai cung đường cong trên hệ trục Oxy, miền H tô xám, giữ nguyên ký hiệu trong ảnh gốc.'},
- {id:2,title:'Vật thể tròn xoay',tag:'MÔ HÌNH HÓA',alt:'Ba hình vật thể khoan lỗ và thiết diện, gồm phương trình elip, bán kính lỗ khoan 0,2 và y bằng 0,2 như bản gốc.'},
- {id:3,title:'Đa giác & tổ hợp',tag:'TƯ DUY HÌNH HỌC',alt:'Đa giác có mười hai đỉnh ký hiệu A1 đến A12 theo ảnh gốc.'},
- {id:4,title:'Hình học trong thực tiễn',tag:'KHÔNG GIAN',alt:'Ba hình gồm các số đo 7,4 cm, 10,4 cm, 1,5 cm, hình cầu và mặt cắt với hệ trục và các nhãn 5,5, 3,5, H như bản gốc.'},
- {id:5,title:'Kết nối & suy luận',tag:'TƯ DUY LOGIC',alt:'Sơ đồ tam giác A B C với các điểm M P N trên ba cạnh, giữ nguyên vị trí và nhãn.'}
-];
-export function MathArt(){const dialog=useRef(null),[selected,setSelected]=useState(figures[0]);function open(f){setSelected(f);dialog.current.showModal()}
- return <section className="tinez-gallery" aria-label="Góc khám phá Toán học"><div className="gallery-heading"><span className="gallery-spark">✦</span><div><strong>Toán học, từ một góc nhìn khác.</strong><small>Quan sát · Kết nối · Khám phá</small></div></div><div className="gallery-grid">{figures.map(f=><button type="button" key={f.id} className={`gallery-card figure-${f.id}`} onClick={()=>open(f)} aria-label={`Phóng to: ${f.title}`}><span className="gallery-tag">{f.tag}</span><div className="gallery-paper"><img src={`/math-gallery/figure-${f.id}.png`} alt={f.alt} loading="eager"/></div><span className="gallery-caption">{f.title}<span aria-hidden="true">⊕</span></span></button>)}</div><div className="gallery-foot"><span>TINEZ / MATH STUDIO</span><small>Chạm vào hình để xem đầy đủ</small></div><dialog ref={dialog} className="math-dialog" aria-label={selected.title} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}><div className="dialog-heading"><div><small>{selected.tag}</small><h2>{selected.title}</h2></div><button type="button" autoFocus onClick={()=>dialog.current.close()}>Đóng</button></div><div className="dialog-image"><img src={`/math-gallery/figure-${selected.id}.png`} alt={selected.alt}/></div><p>Ảnh gốc được giữ nguyên công thức, số đo và ký hiệu. Độ nét phụ thuộc ảnh bạn cung cấp.</p></dialog></section>
+import React from 'react';
+
+export function MathArt() {
+  return (
+    <figure className="math-sketch" aria-hidden="true">
+      <svg viewBox="0 0 430 206" fill="none">
+        <path d="M16 35H414M16 62H414M16 89H414M16 116H414M16 143H414M16 170H414M43 20V183M70 20V183M97 20V183M124 20V183M151 20V183M178 20V183M205 20V183M232 20V183M259 20V183M286 20V183M313 20V183M340 20V183M367 20V183M394 20V183" stroke="#e1ebf6"/>
+        <ellipse cx="137" cy="115" rx="112" ry="76" fill="#eaf1ff" fillOpacity=".73"/>
+        <path d="M20 116H257m-7-4 7 4-7 4M124 181V27m-4 7 4-7 4 7" stroke="#a0b6d2" strokeWidth="1.4"/>
+        <path d="M46 62Q124 234 202 62" stroke="#527ec9" strokeWidth="3.3" strokeLinecap="round"/>
+        <path d="M43 148C73 148 77 70 114 70s50 70 93 70c12 0 23-6 33-16" stroke="#479a8e" strokeWidth="3.3" strokeLinecap="round"/>
+        <circle cx="124" cy="148" r="3" fill="#527ec9"/>
+        <text x="177" y="48" fill="#4b699e" fontFamily="Georgia, serif" fontSize="19" fontStyle="italic">f(x)</text>
+        <text x="260" y="121" fill="#607998" fontFamily="Georgia, serif" fontSize="13">x</text>
+        <text x="132" y="30" fill="#607998" fontFamily="Georgia, serif" fontSize="13">y</text>
+        <circle cx="335" cy="90" r="48" fill="#f1ecfb" stroke="#d6c9ed" strokeWidth="1.2"/>
+        <path d="M335 42l42 72h-84z" fill="#dfd4f2" stroke="#987dbc" strokeWidth="1.8" strokeLinejoin="round"/>
+        <path d="M314 78h42m-42 0 21 36m21-36-21 36" stroke="#987dbc" strokeOpacity=".75" strokeWidth="1.3"/>
+        <g fill="#987dbc">
+          <circle cx="335" cy="42" r="3"/><circle cx="377" cy="114" r="3"/><circle cx="293" cy="114" r="3"/>
+        </g>
+        <path d="M369 151h22m-11-11v22" stroke="#d4a24f" strokeWidth="2.2" strokeLinecap="round"/>
+      </svg>
+    </figure>
+  );
 }
