@@ -1,3 +1,12 @@
+## Cập nhật Trung tâm Công cụ Toán (/tools), Ctrl+K, Phân quyền đề theo khóa, Admin Dashboard & Footer — 17/12/2026 (UTC+7)
+
+- **PASS — 23/23 unit tests (`tests/core.test.mjs` 8/8 + `tests/exam.test.mjs` 15/15):** bao gồm parser toán học an toàn CSP `shared/mathEval.mjs` (tham số `m`, nhân ngầm, tìm nghiệm/giao điểm Ox/Oy, chặn mã độc), tính toàn vẹn `FORMULAS_DATA` (24 công thức từ `src/formulasData.txt`), Canonical LaTeX giữ nguyên `\\` cho `pmatrix`/`align*`/`tabular`, luật xáo đề (giữ nguyên ý a-d Đúng/Sai, xáo MCQ/TLN/ĐGNL).
+- **PASS — production build (`pnpm build`):** 0 cảnh báo, 0 lỗi; lazy-load tách riêng `Space3DSimulator` (3.85 kB gzip), `MathToolsHub` (9.09 kB gzip), `Admin` (7.52 kB gzip), `MistakeVault` (5.98 kB gzip), `ExamHub` (26.61 kB gzip).
+- **KNOWN UNCHANGED — `tests/social.test.mjs`:** không sửa ảnh/metadata OG.
+- **SKIP — live Supabase RLS / tài khoản thật:** chưa có `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` cục bộ; phân quyền Luyện đề & Teacher Studio đã khóa lại theo `!demo && session` / `profile.role === 'admin'`.
+
+---
+
 ## Cập nhật Exam Mode (Canonical LaTeX Studio + Exam Room) & Mistake Vault — 16/12/2026 (UTC+7)
 
 - **PASS — 18/18 unit tests (`tests/core.test.mjs` 8/8 + `tests/exam.test.mjs` 10/10):** xác minh Canonical Simplified LaTeX (bung `\newcommand`/`\def`, gỡ trang trí, bóc tách `\choice`/`\choiceTF`/`\shortans`), đảo mã đề & tự cập nhật key + round-trip `.tex`, strict `.txt` parser + báo lỗi đỏ đúng dòng, chuẩn hóa số thực `,`/`.`, chấm lũy tiến THPTQG `0.1/0.25/0.5/1.0`, tổng hợp V-ACT 4 phần thang 1200, auto-crop PDF dừng trước `Lời giải / Ghi chú:` và trích xuất `BẢNG ĐÁP ÁN` ngang.

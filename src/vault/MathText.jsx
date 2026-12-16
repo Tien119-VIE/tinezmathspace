@@ -38,6 +38,11 @@ function normalizeForKatex(latex) {
     .replace(/\\end\{equation\*?\}/g, '')
     .replace(/\\begin\{tabular\}\{([^}]*)\}/g, '\\begin{array}{$1}')
     .replace(/\\end\{tabular\}/g, '\\end{array}');
+  // If top-level formula has `\\` line breaks outside any `\begin{...}` environment (e.g. FORMULAS_DATA multi-line rules),
+  // wrap in `aligned` so KaTeX renders crisp multi-line equations!
+  if (/\\\\/.test(s) && !/\\begin\{/.test(s)) {
+    s = `\\begin{aligned}${s}\\end{aligned}`;
+  }
   return s.trim();
 }
 

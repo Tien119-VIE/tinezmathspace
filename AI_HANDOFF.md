@@ -1,3 +1,16 @@
+## Trạng thái mới nhất — Trung tâm Công cụ Toán (/tools), Ctrl+K, Phân quyền đề theo khóa, Admin Dashboard & Aurora Footer (17/12/2026 UTC+7)
+
+- **Trung tâm Công cụ Toán học (`/tools`, mục `Công cụ Toán` trên Sidebar trái):**
+  - Màn hình Hub Bento Grid chọn 4 công cụ (`src/tools/MathToolsHub.jsx`): **Mô phỏng Đồ thị 2D (Oxy)** (`src/tools/Graph2DSimulator.jsx` + `shared/mathEval.mjs` parser không dùng `eval`, hỗ trợ nhiều đồ thị, pan/zoom, giao điểm Ox/Oy, thanh trượt tham số `m` real-time), **Không gian 3D Oxyz** (`src/tools/Space3DSimulator.jsx`, lazy-load xoay 360°, dựng Điểm/Vector/Mặt phẳng/Mặt cầu & tính khoảng cách), **Thư viện Công thức Toán 10–12** (`src/tools/FormulaLibrary.jsx`, dùng trực tiếp `FORMULAS_DATA` chuyển format từ `src/formulasData.txt` sang `src/formulasData.js`, KaTeX, `Copy LaTeX`, `+ Lưu vào Mistake Vault`), và **Bảng nháp Toán học** (`src/tools/MathScratchpad.jsx`).
+  - **Global Command Palette (`Ctrl + K` / `⌘ + K`):** `src/tools/CommandPalette.jsx` hoạt động toàn web để tra nhanh công thức `FORMULAS_DATA` kèm KaTeX/Copy/Lưu Vault và nhảy nhanh sang các công cụ.
+- **Luyện đề phân theo Lớp / Khóa học & Khóa quyền chuẩn:** `ExamStudio.jsx` cho gắn `course_id` theo 8 khóa chuẩn khi tạo đề; `ExamHub.jsx` có bộ lọc Lớp/Khóa học và chỉ cho phép tài khoản thật thuộc khóa đã cấp (hoặc Admin) mở đề. Sổ tay lỗi sai (`MistakeVault`) tách lưu trữ theo `userId` (`tinez_mistake_vault_v1__u_<userId>` cho user thật, sạch dữ liệu mẫu).
+- **Lột xác Admin Dashboard (`src/Admin.jsx`, `src/admin.css`):** Bento KPI, biểu đồ cột & biểu đồ vòng, bảng dữ liệu + Kanban Board 3 trạng thái, Modal chỉnh sửa/phân quyền, giữ nguyên toàn bộ API/bảo mật Supabase & Sheet.
+- **Footer mới (`src/SiteFooter.jsx`):** Banner Aurora Glass ánh sáng xanh Cobalt phối trên nền trắng tinh khiết + Footer 4 cột thương hiệu TinezMathSpace với thông tin liên hệ mẫu và liên kết điều hướng nhanh.
+- **Sửa LaTeX `tabular` / ma trận / `amsmath`:** Giữ nguyên `\\` trong môi trường toán, hỗ trợ render `align*`, `pmatrix`, `cases` và `tabular` (HTML table + KaTeX từng ô) trong `src/vault/MathText.jsx`.
+- Kiểm thử: `node --test tests/exam.test.mjs tests/core.test.mjs` đạt **23/23 PASS**; `pnpm build` đạt 0 cảnh báo. Live Supabase RLS **SKIP** (chưa điền `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`).
+
+---
+
 ## Trạng thái mới nhất — Exam Mode, Canonical LaTeX Studio & Mistake Vault (16/12/2026 UTC+7)
 
 - Đã tích hợp 2 mục Sidebar mới: **Luyện đề** (`exams`) và **Sổ tay lỗi sai** (`vault`) tuân thủ `DESIGN_SYSTEM.md` (trắng tinh khiết `#FFFFFF`, canvas `#F6F8FC`, xanh học thuật `#2563EB`, `Plus Jakarta Sans` / `Inter` / `JetBrains Mono`). Dữ liệu tạm lưu qua `localStorage` (`tinez_exams_v1`, `tinez_exam_attempts_v1`, `tinez_mistake_vault_v1`) với cấu trúc JSON sẵn sàng nối Supabase sau.

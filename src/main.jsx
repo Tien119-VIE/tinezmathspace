@@ -14,6 +14,9 @@ import { CourseArtSvg } from './CourseArtSvg';
 const Admin = lazy(() => import('./Admin').then(({ Admin }) => ({ default: Admin })));
 const ExamHub = lazy(() => import('./exam/ExamHub').then(({ ExamHub }) => ({ default: ExamHub })));
 const MistakeVault = lazy(() => import('./vault/MistakeVault').then(({ MistakeVault }) => ({ default: MistakeVault })));
+const MathToolsHub = lazy(() => import('./tools/MathToolsHub').then(({ MathToolsHub }) => ({ default: MathToolsHub })));
+import { CommandPalette } from './tools/CommandPalette';
+import { SiteFooter } from './SiteFooter';
 import {
   addVaultItem,
   addVaultItemsBatch,
@@ -22,6 +25,7 @@ import {
   updateVaultItemRecord,
 } from './exam/storage';
 import './exam/exam-vault.css';
+import './tools/tools.css';
 
 const date = (s) =>
   s
@@ -46,6 +50,14 @@ function NavIcon({ id }) {
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3.5 5.2A1.7 1.7 0 0 1 5.2 3.5h4.3a1.5 1.5 0 0 1 1.5 1.5v11.5a1.2 1.2 0 0 0-1.2-1.2H5.2a1.7 1.7 0 0 1-1.7-1.7V5.2Z" />
           <path d="M16.5 5.2a1.7 1.7 0 0 0-1.7-1.7h-3.8A1.5 1.5 0 0 0 9.5 5v11.5a1.2 1.2 0 0 1 1.2-1.2h4.1a1.7 1.7 0 0 0 1.7-1.7V5.2Z" />
+        </svg>
+      );
+    case 'tools':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4.2 15.8 15.8 4.2" />
+          <path d="M5.5 5.5a2.5 2.5 0 1 0 3.5 3.5" />
+          <path d="M11 14.5h4.8M13.4 12.1v4.8" />
         </svg>
       );
     case 'exams':
@@ -94,7 +106,11 @@ export function App() {
   const [courses, setCourses] = useState(configured ? [] : demoCourses);
   const [lessons, setLessons] = useState(configured ? [] : demoLessons);
   const [progress, setProgress] = useState({});
-  const [page, setPage] = useState('home');
+  const [page, setPage] = useState(() =>
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/tools') ? 'tools' : 'home'
+  );
+  const [activeTool, setActiveTool] = useState('hub');
+  const [cmdOpen, setCmdOpen] = useState(false);
   const [course, setCourse] = useState('toan-11');
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState('');
@@ -195,6 +211,12 @@ export function App() {
     }
     document.addEventListener('mousedown', handleOutside);
     function handleEscape(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+        setSearchOpen(false);
+        return;
+      }
       if (e.key === 'Escape') {
         setSearchOpen(false);
         setShowNotif(false);
@@ -337,12 +359,38 @@ export function App() {
     if (request === requestRef.current) setProgress((p) => ({ ...p, [id]: next }));
   }
 
+  function navigateQuick(target) {
+    setSelected(null);
+    setError('');
+    if (target.startsWith('tool:')) {
+      const toolId = target.slice(5);
+      setActiveTool(toolId);
+      setPage('tools');
+      if (typeof window !== 'undefined' && window.location.pathname !== '/tools') {
+        window.history.replaceState(null, '', '/tools');
+      }
+    } else if (target.startsWith('tools:')) {
+      const toolId = target.slice(6);
+      setActiveTool(toolId);
+      setPage('tools');
+      if (typeof window !== 'undefined' && window.location.pathname !== '/tools') {
+        window.history.replaceState(null, '', '/tools');
+      }
+    } else if (target.startsWith('page:')) {
+      setPage(target.slice(5));
+      if (typeof window !== 'undefined' && window.location.pathname === '/tools') {
+        window.history.replaceState(null, '', '/');
+      }
+    }
+  }
+
   const pageLabel = {
     home: 'Tổng quan',
     courses: 'Lộ trình & Bài giảng',
     lesson: 'Bài học',
     exams: 'Luyện đề thực chiến',
     vault: 'Sổ tay Công thức & Lỗi sai',
+    tools: 'Trung tâm Công cụ Toán',
     calendar: 'Lịch học',
     account: 'Tài khoản',
     admin: 'Quản trị',
@@ -431,6 +479,7 @@ export function App() {
     ['courses', 'Khóa học của tôi'],
     ['exams', 'Luyện đề'],
     ['vault', 'Sổ tay lỗi sai'],
+    ['tools', 'Công cụ Toán'],
     ['calendar', 'Lịch học'],
     ['account', 'Tài khoản'],
     ...(profile?.role === 'admin' ? [['admin', 'Quản trị']] : []),
@@ -453,6 +502,12 @@ export function App() {
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => {
                   setPage(id);
+                  if (id === 'tools') {
+                    setActiveTool('hub');
+                    if (typeof window !== 'undefined') window.history.replaceState(null, '', '/tools');
+                  } else if (typeof window !== 'undefined' && window.location.pathname === '/tools') {
+                    window.history.replaceState(null, '', '/');
+                  }
                   setSelected(null);
                   setError('');
                 }}
@@ -500,6 +555,7 @@ export function App() {
           <div className="topbar-search" ref={searchWrapRef}>
             <svg className="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3.3 3.3" strokeLinecap="round" /></svg>
             <input type="search" aria-label="Tìm khóa học, bài học, chuyên đề" placeholder="Tìm khóa học, bài học, chuyên đề…" value={globalSearch} onFocus={() => setSearchOpen(true)} onChange={e => { setGlobalSearch(e.target.value); setSearchOpen(true); }} />
+            <button type="button" className="cmdk-trigger-pill mono-num" title="Tra công thức & Công cụ Toán (Ctrl + K)" onClick={() => setCmdOpen(true)}>Ctrl K</button>
             {searchOpen && globalSearch.trim() && (
               <div className="search-popover" role="region" aria-label="Kết quả tìm kiếm">
                 {!!searchResults.matchedCourses.length && <div className="search-group"><small>Khóa học</small>{searchResults.matchedCourses.map(c => <button key={c.id} type="button" onClick={() => { setCourse(c.id); setQuery(''); setPage('courses'); setSearchOpen(false); }}><strong>{c.title}</strong><span>{categoryLabels[c.category] || c.category}</span></button>)}</div>}
@@ -551,6 +607,7 @@ export function App() {
               <Suspense fallback={<p role="status" className="loading-state">Đang tải không gian Luyện đề…</p>}>
                 <ExamHub
                   vaultItems={vaultItems}
+                  courses={courses}
                   canCreateExam={!demo && profile?.role === 'admin'}
                   canTakeExam={!demo && Boolean(session)}
                   onRequireLogin={goToLogin}
@@ -565,6 +622,21 @@ export function App() {
                     return res;
                   }}
                   onOpenVault={() => setPage('vault')}
+                />
+              </Suspense>
+            )}
+            {page === 'tools' && (
+              <Suspense fallback={<p role="status" className="loading-state">Đang tải Trung tâm Công cụ Toán…</p>}>
+                <MathToolsHub
+                  activeTool={activeTool}
+                  onSelectTool={setActiveTool}
+                  vaultItems={vaultItems}
+                  onOpenCommandPalette={() => setCmdOpen(true)}
+                  onSaveToVault={(payload) => {
+                    const res = addVaultItem(payload, vaultUserId);
+                    setVaultItems(res.items);
+                    return res;
+                  }}
                 />
               </Suspense>
             )}
@@ -598,9 +670,19 @@ export function App() {
             </section>}
             {page === 'admin' && profile?.role === 'admin' && <Suspense fallback={<p role="status">Đang tải trang quản trị…</p>}><Admin courses={courses} lessons={lessons} refresh={refresh} run={run} /></Suspense>}
           </div>}
-          <footer><strong>TinezMathSpace</strong><span>Học để hiểu. Hiểu để tiến xa.</span></footer>
+          <SiteFooter onNavigate={navigateQuick} onOpenCommandPalette={() => setCmdOpen(true)} />
         </main>
       </div>
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onNavigate={navigateQuick}
+        onSaveToVault={(payload) => {
+          const res = addVaultItem(payload, vaultUserId);
+          setVaultItems(res.items);
+          return res;
+        }}
+      />
     </div>
   );
 }

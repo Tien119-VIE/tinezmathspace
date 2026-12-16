@@ -5,6 +5,7 @@ import {
   computeExamMaxScore,
   gradeExam,
 } from '../../shared/examEngine.mjs';
+import { categoryLabels, starterCourses } from '../../shared/catalog.mjs';
 import {
   deleteExamRecord,
   loadAttempts,
@@ -19,6 +20,7 @@ import { ExamResult } from './ExamResult';
 
 export function ExamHub({
   vaultItems,
+  courses = [],
   canCreateExam = false,
   canTakeExam = false,
   onRequireLogin,
@@ -32,7 +34,34 @@ export function ExamHub({
   const [activeExamId, setActiveExamId] = useState(null);
   const [activeAttempt, setActiveAttempt] = useState(null);
   const [presetFilter, setPresetFilter] = useState('all'); // 'all' | 'thptqg' | 'vact'
+  const [courseFilter, setCourseFilter] = useState('all');
   const [toast, setToast] = useState('');
+
+  // Merge catalog courses + live courses so admin can assign & students can filter by any known course
+  const catalogCourses = useMemo(() => {
+    const map = new Map(starterCourses.map((c) => [c.id, c]));
+    for (const c of courses || []) map.set(c.id, c);
+    return [...map.values()];
+  }, [courses]);
+
+  const enrolledCourseIds = useMemo(
+    () => new Set((courses || []).map((c) => c.id)),
+    [courses]
+  );
+
+  function courseLabelFor(courseId) {
+    if (!courseId) return 'Chung';
+    const found = catalogCourses.find((c) => c.id === courseId);
+    if (!found) return courseId;
+    return categoryLabels[found.category] || found.title;
+  }
+
+  function canAccessExam(exam) {
+    if (!canTakeExam) return false;
+    if (canCreateExam) return true; // Admin can access all courses
+    if (!exam.course_id) return true;
+    return enrolledCourseIds.has(exam.course_id);
+  }
 
   const activeExam = useMemo(
     () => exams.find((e) => e.id === activeExamId) || null,
@@ -40,9 +69,12 @@ export function ExamHub({
   );
 
   const visibleExams = useMemo(() => {
-    if (presetFilter === 'all') return exams;
-    return exams.filter((e) => e.preset === presetFilter);
-  }, [exams, presetFilter]);
+    return exams.filter((e) => {
+      if (presetFilter !== 'all' && e.preset !== presetFilter) return false;
+      if (courseFilter !== 'all' && (e.course_id || 'luyen-de-thptqg') !== courseFilter) return false;
+      return true;
+    });
+  }, [exams, presetFilter, courseFilter]);
 
   function handlePublishExam(examPayload) {
     const res = saveExamRecord(examPayload);
@@ -53,7 +85,7 @@ export function ExamHub({
     setToast(
       res.warning
         ? `Đã xuất bản "${res.exam.title}". ${res.warning}`
-        : `Đã xuất bản đề thi "${res.exam.title}" thành công! Bạn có thể bấm "Vào phòng thi" ngay.`
+        : `Đã xuất bản đề thi "${res.exam.title}" vào khóa ${courseLabelFor(res.exam.course_id)}!`
     );
     return res;
   }
@@ -62,6 +94,12 @@ export function ExamHub({
     if (!canTakeExam) {
       setToast('Vui lòng đăng nhập bằng tài khoản học sinh thật để vào phòng thi và lưu kết quả.');
       onRequireLogin?.();
+      return;
+    }
+    if (!canAccessExam(exam)) {
+      setToast(
+        `Đề này thuộc khóa ${courseLabelFor(exam.course_id)}. Chỉ học viên đã được cấp quyền khóa học này mới mở được đề.`
+      );
       return;
     }
     setActiveExamId(exam.id);
@@ -101,13 +139,14 @@ export function ExamHub({
   if (mode === 'studio' && canCreateExam) {
     return (
       <ExamStudio
+        courses={catalogCourses}
         onPublish={handlePublishExam}
         onCancel={() => setMode('list')}
       />
     );
   }
 
-  if (mode === 'room' && activeExam && canTakeExam) {
+  if (mode === 'room' && activeExam && canAccessExam(activeExam)) {
     return (
       <ExamRoom
         exam={activeExam}
@@ -200,7 +239,7 @@ export function ExamHub({
         </div>
       )}
 
-      {/* Filter Pills */}
+      {/* Filter Pills: Preset + Class / Course */}
       <div className="exam-hub-toolbar">
         <div className="filter-pills" role="group" aria-label="Lọc theo cấu trúc đề">
           <button
@@ -230,6 +269,27 @@ export function ExamHub({
         </button>
       </div>
 
+      <div className="vault-pill-group" role="group" aria-label="Lọc đề theo lớp và khóa học">
+        <span className="pill-group-label">Lớp / Khóa học:</span>
+        <button
+          type="button"
+          className={`filter-pill ${courseFilter === 'all' ? 'active' : ''}`}
+          onClick={() => setCourseFilter('all')}
+        >
+          Tất cả khóa
+        </button>
+        {catalogCourses.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={`filter-pill ${courseFilter === c.id ? 'active' : ''}`}
+            onClick={() => setCourseFilter(courseFilter === c.id ? 'all' : c.id)}
+          >
+            {categoryLabels[c.category] || c.title}
+          </button>
+        ))}
+      </div>
+
       {/* Exam Cards Grid */}
       <section className="exam-cards-grid" aria-label="Thư viện đề luyện tập">
         {visibleExams.map((exam) => {
@@ -243,15 +303,19 @@ export function ExamHub({
                 : best,
             null
           );
+          const allowed = canAccessExam(exam);
+          const courseBadgeLabel = courseLabelFor(exam.course_id);
 
           return (
-            <article key={exam.id} className={`exam-card preset-${exam.preset}`}>
+            <article key={exam.id} className={`exam-card preset-${exam.preset} ${canTakeExam && !allowed ? 'is-locked-course' : ''}`}>
               <div className="exam-card-head">
                 <div className="exam-card-badges">
                   <span className={exam.preset === 'vact' ? 'pill-violet' : 'pill-blue'}>
                     {presetDef.shortLabel}
                   </span>
+                  <span className="pill-emerald">{courseBadgeLabel}</span>
                   {exam.isDemo && <span className="pill-soft">Đề mẫu Demo</span>}
+                  {canTakeExam && !allowed && <span className="q-lock-pill">🔒 Chưa cấp khóa</span>}
                 </div>
                 {!exam.isDemo && (
                   <button
@@ -295,11 +359,15 @@ export function ExamHub({
               <div className="exam-card-footer">
                 <button
                   type="button"
-                  className="cta-primary"
+                  className={canTakeExam && !allowed ? 'cta-secondary' : 'cta-primary'}
                   onClick={() => handleStartExam(exam)}
                 >
-                  {canTakeExam ? 'Vào phòng thi ngay' : 'Đăng nhập để thi'}{' '}
-                  <span className="cta-arrow" aria-hidden="true">→</span>
+                  {!canTakeExam
+                    ? 'Đăng nhập để thi'
+                    : !allowed
+                      ? `Thuộc khóa ${courseBadgeLabel}`
+                      : 'Vào phòng thi ngay'}{' '}
+                  <span className="cta-arrow" aria-hidden="true">{canTakeExam && !allowed ? '🔒' : '→'}</span>
                 </button>
                 {bestAttempt && (
                   <button

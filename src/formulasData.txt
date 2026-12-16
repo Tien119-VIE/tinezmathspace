@@ -1,0 +1,245 @@
+export interface FormulaItem {
+  id: string;
+  topic:
+    | 'Hệ thức lượng & Oxy'
+    | 'Lượng giác'
+    | 'Dãy số & Cấp số'
+    | 'Mũ & Logarit'
+    | 'Hàm số & Đạo hàm'
+    | 'Nguyên hàm & Tích phân'
+    | 'Hình học & Oxyz'
+    | 'Xác suất & Thống kê';
+  grade: 'Toán 10' | 'Toán 11' | 'Toán 12';
+  title: string;
+  latex: string;
+  note?: string;
+  tags: string[];
+}
+
+export const EXTRA_FORMULAS_DATA: FormulaItem[] = [
+  // ================= TOÁN 10: HỆ THỨC LƯỢNG & OXY =================
+  {
+    id: 'oxy-01',
+    topic: 'Hệ thức lượng & Oxy',
+    grade: 'Toán 10',
+    title: 'Định lý Cosin & Định lý Sin trong tam giác',
+    latex: 'a^2 = b^2 + c^2 - 2bc\\cos A \\quad;\\quad \\frac{a}{\\sin A} = \\frac{b}{\\sin B} = \\frac{c}{\\sin C} = 2R',
+    note: 'R là bán kính đường tròn ngoại tiếp tam giác ABC',
+    tags: ['định lý cos', 'định lý sin', 'tam giác'],
+  },
+  {
+    id: 'oxy-02',
+    topic: 'Hệ thức lượng & Oxy',
+    grade: 'Toán 10',
+    title: '5 công thức tính Diện tích tam giác',
+    latex: 'S = \\frac{1}{2}ab\\sin C = \\frac{abc}{4R} = p\\cdot r = \\sqrt{p(p-a)(p-b)(p-c)}',
+    note: 'p = (a+b+c)/2 là nửa chu vi; r là bán kính nội tiếp (Heron)',
+    tags: ['diện tích', 'heron', 'tam giác'],
+  },
+  {
+    id: 'oxy-03',
+    topic: 'Hệ thức lượng & Oxy',
+    grade: 'Toán 10',
+    title: 'Tích vô hướng & Góc giữa 2 vector (Oxy)',
+    latex: '\\vec{a}\\cdot\\vec{b} = x_1x_2 + y_1y_2 \\quad;\\quad \\cos(\\vec{a}, \\vec{b}) = \\frac{x_1x_2 + y_1y_2}{\\sqrt{x_1^2+y_1^2}\\cdot\\sqrt{x_2^2+y_2^2}}',
+    note: 'Hai vector vuông góc ⇔ x₁x₂ + y₁y₂ = 0',
+    tags: ['vector', 'tích vô hướng', 'góc'],
+  },
+  {
+    id: 'oxy-04',
+    topic: 'Hệ thức lượng & Oxy',
+    grade: 'Toán 10',
+    title: 'Khoảng cách từ điểm đến đường thẳng (Oxy)',
+    latex: 'd(M, \\Delta) = \\frac{|ax_0 + by_0 + c|}{\\sqrt{a^2 + b^2}}',
+    note: 'Với M(x₀; y₀) và Δ: ax + by + c = 0',
+    tags: ['khoảng cách', 'đường thẳng', 'oxy'],
+  },
+  {
+    id: 'oxy-05',
+    topic: 'Hệ thức lượng & Oxy',
+    grade: 'Toán 10',
+    title: 'Phương trình Đường tròn & Tiếp tuyến',
+    latex: '(x - a)^2 + (y - b)^2 = R^2 \\quad;\\quad x^2 + y^2 - 2ax - 2by + c = 0',
+    note: 'Tâm I(a; b), bán kính R = √(a² + b² - c) với a² + b² - c > 0',
+    tags: ['đường tròn', 'oxy'],
+  },
+
+  // ================= LƯỢNG GIÁC (MỞ RỘNG) =================
+  {
+    id: 'lg-06',
+    topic: 'Lượng giác',
+    grade: 'Toán 11',
+    title: 'Biến đổi Tích thành Tổng',
+    latex: '\\cos a\\cos b = \\frac{1}{2}[\\cos(a-b) + \\cos(a+b)] \\\\ \\sin a\\sin b = \\frac{1}{2}[\\cos(a-b) - \\cos(a+b)] \\\\ \\sin a\\cos b = \\frac{1}{2}[\\sin(a-b) + \\sin(a+b)]',
+    tags: ['tích thành tổng', 'biến đổi'],
+  },
+  {
+    id: 'lg-07',
+    topic: 'Lượng giác',
+    grade: 'Toán 11',
+    title: 'Biến đổi Tổng thành Tích',
+    latex: '\\cos a + \\cos b = 2\\cos\\frac{a+b}{2}\\cos\\frac{a-b}{2} \\\\ \\sin a + \\sin b = 2\\sin\\frac{a+b}{2}\\cos\\frac{a-b}{2}',
+    note: 'Mẹo nhớ: Cos + Cos = 2 Cos Cos; Sin + Sin = 2 Sin Cos',
+    tags: ['tổng thành tích', 'biến đổi'],
+  },
+  {
+    id: 'lg-08',
+    topic: 'Lượng giác',
+    grade: 'Toán 11',
+    title: 'Nghiệm phương trình cos, tan, cot',
+    latex: '\\cos x = \\cos \\alpha \\Leftrightarrow x = \\pm \\alpha + k2\\pi \\\\ \\tan x = \\tan \\alpha \\Leftrightarrow x = \\alpha + k\\pi \\quad (k \\in \\mathbb{Z})',
+    note: 'Cung liên kết: Cos đối, Sin bù, Phụ chéo, Khác pi tan-cot',
+    tags: ['phương trình lượng giác', 'cos', 'tan'],
+  },
+
+  // ================= MŨ & LOGARIT (MỞ RỘNG) =================
+  {
+    id: 'ml-03',
+    topic: 'Mũ & Logarit',
+    grade: 'Toán 11',
+    title: 'Bất phương trình Mũ & Logarit cơ bản',
+    latex: 'a^u > a^v \\Leftrightarrow \\begin{cases} u > v & \\text{khi } a > 1 \\\\ u < v & \\text{khi } 0 < a < 1 \\end{cases}',
+    note: 'Logarit tương tự nhưng BẮT BUỘC đặt điều kiện biểu thức > 0',
+    tags: ['bất phương trình', 'mũ', 'logarit'],
+  },
+  {
+    id: 'ml-04',
+    topic: 'Mũ & Logarit',
+    grade: 'Toán 11',
+    title: 'Bài toán Lãi kép & Tăng trưởng thực tế',
+    latex: 'T_n = A(1 + r)^n',
+    note: 'A: vốn ban đầu; r: lãi suất/kỳ; n: số kỳ hạn (hay ra trong ĐGNL & THPTQG)',
+    tags: ['lãi kép', 'thực tế', 'ứng dụng'],
+  },
+
+  // ================= HÀM SỐ & ĐẠO HÀM (TOÁN 12) =================
+  {
+    id: 'hs-01',
+    topic: 'Hàm số & Đạo hàm',
+    grade: 'Toán 12',
+    title: 'Phương trình Tiếp tuyến tại điểm M(x₀; y₀)',
+    latex: 'y = f\'(x_0)(x - x_0) + y_0',
+    note: 'Hệ số góc k = f\'(x₀)',
+    tags: ['tiếp tuyến', 'đạo hàm'],
+  },
+  {
+    id: 'hs-02',
+    topic: 'Hàm số & Đạo hàm',
+    grade: 'Toán 12',
+    title: 'Tiệm cận xiên của đồ thị hàm số',
+    latex: 'y = ax + b \\quad \\text{với } a = \\lim_{x \\to \\pm\\infty} \\frac{f(x)}{x}, \\quad b = \\lim_{x \\to \\pm\\infty} [f(x) - ax]',
+    note: 'Trọng tâm chương trình Toán 12 mới (hàm bậc 2 / bậc 1)',
+    tags: ['tiệm cận xiên', 'khảo sát hàm số'],
+  },
+  {
+    id: 'hs-03',
+    topic: 'Hàm số & Đạo hàm',
+    grade: 'Toán 12',
+    title: 'Điều kiện hàm bậc 3 đơn điệu trên ℝ',
+    latex: 'y = ax^3 + bx^2 + cx + d \\text{ đồng biến trên } \\mathbb{R} \\Leftrightarrow \\begin{cases} a > 0 \\\\ \\Delta_{y\'} = b^2 - 3ac \\le 0 \\end{cases}',
+    note: 'Nghịch biến trên ℝ khi a < 0 và b² - 3ac ≤ 0',
+    tags: ['hàm bậc 3', 'đơn điệu', 'tham số m'],
+  },
+  {
+    id: 'hs-04',
+    topic: 'Hàm số & Đạo hàm',
+    grade: 'Toán 12',
+    title: 'Đạo hàm hàm Lượng giác cơ bản',
+    latex: '(\\sin u)\' = u\'\\cos u \\quad;\\quad (\\cos u)\' = -u\'\\sin u \\quad;\\quad (\\tan u)\' = \\frac{u\'}{\\cos^2 u}',
+    tags: ['đạo hàm', 'lượng giác'],
+  },
+
+  // ================= NGUYÊN HÀM & TÍCH PHÂN (MỞ RỘNG) =================
+  {
+    id: 'tp-04',
+    topic: 'Nguyên hàm & Tích phân',
+    grade: 'Toán 12',
+    title: 'Nguyên hàm Lượng giác hay dùng',
+    latex: '\\int \\sin(ax+b)dx = -\\frac{1}{a}\\cos(ax+b) + C \\\\ \\int \\cos(ax+b)dx = \\frac{1}{a}\\sin(ax+b) + C \\\\ \\int \\frac{1}{\\cos^2 x}dx = \\tan x + C',
+    tags: ['nguyên hàm', 'lượng giác'],
+  },
+  {
+    id: 'tp-05',
+    topic: 'Nguyên hàm & Tích phân',
+    grade: 'Toán 12',
+    title: 'Thể tích vật thể có thiết diện S(x)',
+    latex: 'V = \\int_a^b S(x)\\,dx',
+    note: 'Dùng cho bài toán cắt vật thể bởi mặt phẳng vuông góc trục Ox',
+    tags: ['thể tích', 'thiết diện', 'tích phân'],
+  },
+  {
+    id: 'tp-06',
+    topic: 'Nguyên hàm & Tích phân',
+    grade: 'Toán 12',
+    title: 'Công thức tính nhanh Diện tích Parabol',
+    latex: 'S = \\frac{2}{3} \\cdot B \\cdot h',
+    note: 'B: độ dài đáy (dây cung); h: chiều cao từ đỉnh đến đáy — giải nhanh bài toán thực tế',
+    tags: ['parabol', 'giải nhanh', 'diện tích'],
+  },
+
+  // ================= HÌNH HỌC KHÔNG GIAN & OXYZ (MỞ RỘNG) =================
+  {
+    id: 'hh-05',
+    topic: 'Hình học & Oxyz',
+    grade: 'Toán 11',
+    title: 'Thể tích & Diện tích Khối Nón - Trụ - Cầu',
+    latex: 'V_{\\text{nón}} = \\frac{1}{3}\\pi r^2 h \\quad;\\quad V_{\\text{trụ}} = \\pi r^2 h \\quad;\\quad V_{\\text{cầu}} = \\frac{4}{3}\\pi R^3 \\\\ S_{xq\\,\\text{nón}} = \\pi r l \\quad;\\quad S_{xq\\,\\text{trụ}} = 2\\pi r h \\quad;\\quad S_{\\text{cầu}} = 4\\pi R^2',
+    tags: ['nón', 'trụ', 'cầu', 'thể tích'],
+  },
+  {
+    id: 'hh-06',
+    topic: 'Hình học & Oxyz',
+    grade: 'Toán 12',
+    title: 'Tích có hướng 2 vector trong Oxyz',
+    latex: '[\\vec{a}, \\vec{b}] = \\left( \\begin{vmatrix} a_2 & a_3 \\\\ b_2 & b_3 \\end{vmatrix}; \\begin{vmatrix} a_3 & a_1 \\\\ b_3 & b_1 \\end{vmatrix}; \\begin{vmatrix} a_1 & a_2 \\\\ b_1 & b_2 \\end{vmatrix} \\right)',
+    note: 'Diện tích ΔABC: S = ½ |[AB, AC]|; Thể tích tứ diện: V = ⅙ |[AB, AC]·AD|',
+    tags: ['oxyz', 'tích có hướng', 'diện tích'],
+  },
+  {
+    id: 'hh-07',
+    topic: 'Hình học & Oxyz',
+    grade: 'Toán 12',
+    title: 'Phương trình Đường thẳng (Tham số & Chính tắc)',
+    latex: '\\begin{cases} x = x_0 + at \\\\ y = y_0 + bt \\\\ z = z_0 + ct \\end{cases} \\quad;\\quad \\frac{x - x_0}{a} = \\frac{y - y_0}{b} = \\frac{z - z_0}{c}',
+    note: 'Đi qua M(x₀; y₀; z₀) và có VTCP u = (a; b; c)',
+    tags: ['oxyz', 'đường thẳng', 'tham số'],
+  },
+  {
+    id: 'hh-08',
+    topic: 'Hình học & Oxyz',
+    grade: 'Toán 12',
+    title: 'Khoảng cách 2 đường thẳng chéo nhau (Oxyz)',
+    latex: 'd(d_1, d_2) = \\frac{|[\\vec{u}_1, \\vec{u}_2] \\cdot \\overrightarrow{M_1M_2}|}{|[\\vec{u}_1, \\vec{u}_2]|}',
+    note: 'M₁ ∈ d₁, M₂ ∈ d₂; u₁, u₂ là 2 vector chỉ phương',
+    tags: ['oxyz', 'khoảng cách', 'chéo nhau'],
+  },
+
+  // ================= XÁC SUẤT & THỐNG KÊ (CHƯƠNG TRÌNH MỚI) =================
+  {
+    id: 'xs-03',
+    topic: 'Xác suất & Thống kê',
+    grade: 'Toán 10',
+    title: 'Khai triển Nhị thức Newton',
+    latex: '(a + b)^n = \\sum_{k=0}^{n} C_n^k \\cdot a^{n-k} b^k',
+    note: 'Số hạng tổng quát thứ k+1: T_{k+1} = C_n^k · a^{n-k} · b^k',
+    tags: ['nhị thức newton', 'tổ hợp'],
+  },
+  {
+    id: 'xs-04',
+    topic: 'Xác suất & Thống kê',
+    grade: 'Toán 12',
+    title: 'Tứ phân vị mẫu số liệu ghép nhóm (Q₁, Q₂, Q₃)',
+    latex: 'Q_k = u_m + \\frac{\\frac{k\\cdot n}{4} - C}{n_m} \\cdot (u_{m+1} - u_m) \\quad (k = 1, 2, 3)',
+    note: 'Khoảng tứ phân vị: ΔQ = Q₃ - Q₁ (rất hay ra ở Phần II Đúng/Sai THPTQG)',
+    tags: ['thống kê', 'tứ phân vị', 'ghép nhóm'],
+  },
+  {
+    id: 'xs-05',
+    topic: 'Xác suất & Thống kê',
+    grade: 'Toán 12',
+    title: 'Phương sai & Độ lệch chuẩn mẫu ghép nhóm',
+    latex: 's^2 = \\frac{1}{n} \\sum_{i=1}^{k} m_i (c_i - \\bar{x})^2 \\quad;\\quad s = \\sqrt{s^2}',
+    note: 'cᵢ là giá trị đại diện của nhóm thứ i; s đo mức độ phân tán dữ liệu',
+    tags: ['thống kê', 'phương sai', 'độ lệch chuẩn'],
+  },
+];

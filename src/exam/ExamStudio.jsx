@@ -24,6 +24,7 @@ import {
   processPdfFile,
   stitchImagesVertically,
 } from './pdfCropper';
+import { categoryLabels, starterCourses } from '../../shared/catalog.mjs';
 import { RichMathText } from '../vault/MathText';
 import { makeId } from './storage';
 
@@ -60,12 +61,16 @@ function buildTxtFromQuestions(questions, preset = 'thptqg') {
   return lines.join('\n') + '\n';
 }
 
-export function ExamStudio({ onPublish, onCancel, initialExam = null }) {
+export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = starterCourses }) {
+  const courseList = courses?.length ? courses : starterCourses;
   const [sourceMode, setSourceMode] = useState('latex'); // 'latex' | 'pdf'
   const [step, setStep] = useState(1); // 1: Soạn & Xáo đề, 2: Thang điểm, 3: Kiểm duyệt
   const [title, setTitle] = useState(initialExam?.title || 'Đề thi thử Toán THPTQG 2025');
   const [subtitle] = useState(initialExam?.subtitle || 'Chuẩn hóa từ Canonical Simplified LaTeX');
   const [preset, setPreset] = useState(initialExam?.preset || 'thptqg');
+  const [courseId, setCourseId] = useState(
+    initialExam?.course_id || (initialExam?.preset === 'vact' ? 'v-act' : 'luyen-de-thptqg')
+  );
   const [durationMinutes, setDurationMinutes] = useState(
     initialExam?.durationMinutes || PRESETS[initialExam?.preset || 'thptqg'].defaultDurationMin
   );
@@ -491,6 +496,7 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null }) {
         subtitle.trim() ||
         `${presetDef.shortLabel} · ${questions.length} câu · ${durationMinutes} phút`,
       preset,
+      course_id: courseId || 'luyen-de-thptqg',
       durationMinutes: Math.max(5, Number(durationMinutes) || 90),
       isDemo: false,
       scoring,
@@ -542,6 +548,18 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null }) {
             />
             <div className="studio-inline-meta">
               <span className="pill-blue">{presetDef.shortLabel}</span>
+              <select
+                className="meta-course-select"
+                aria-label="Chọn lớp hoặc khóa học cho đề thi"
+                value={courseId}
+                onChange={(e) => setCourseId(e.target.value)}
+              >
+                {courseList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {categoryLabels[c.category] || c.title}
+                  </option>
+                ))}
+              </select>
               <label className="meta-inline-input">
                 <input
                   type="number"
@@ -632,6 +650,7 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null }) {
                     className={`ribbon-btn ${preset === 'thptqg' ? 'is-tinted' : ''}`}
                     onClick={() => {
                       handlePresetChange('thptqg');
+                      setCourseId('luyen-de-thptqg');
                       setRawLatex(getSampleLatex('thptqg'));
                       setTitle('Đề thi thử Toán THPTQG 2025');
                       setDurationMinutes(90);
@@ -645,6 +664,7 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null }) {
                     className={`ribbon-btn ${preset === 'vact' ? 'is-tinted' : ''}`}
                     onClick={() => {
                       handlePresetChange('vact');
+                      setCourseId('v-act');
                       setRawLatex(getSampleLatex('vact'));
                       setTitle('Đề mẫu ĐGNL ĐHQG TP.HCM — V-ACT');
                       setDurationMinutes(150);

@@ -19,6 +19,8 @@ import {
   parseLatexExam,
   toCanonicalLatex,
 } from '../shared/latexCanonical.mjs';
+import { compileMathExpression, findAxisIntercepts } from '../shared/mathEval.mjs';
+import { FORMULAS_DATA } from '../src/formulasData.js';
 
 test('strict .txt parser handles THPTQG 3 parts, comments, blank lines & all answer formats', () => {
   const txt = `
@@ -353,4 +355,34 @@ $f(x)$ & $1$ \\\\
   assert.ok(prompt.includes('\\begin{align*}'));
   assert.ok(prompt.includes('x + y &= 3 \\\\'));
   assert.ok(prompt.includes('\\begin{tabular}{|c|c|}'));
+});
+
+test('CSP-safe math expression parser evaluates 2D functions with parameter m and finds axis intercepts', () => {
+  const c1 = compileMathExpression('x^2 - 2*m*x + 1');
+  assert.equal(c1.ok, true);
+  assert.equal(c1.usesM, true);
+  // When m = 1: (x - 1)^2 => f(0) = 1, f(1) = 0, f(3) = 4
+  assert.equal(c1.fn(0, 1), 1);
+  assert.equal(c1.fn(1, 1), 0);
+  assert.equal(c1.fn(3, 1), 4);
+
+  const c2 = compileMathExpression('x^2 - 4');
+  assert.equal(c2.ok, true);
+  const ic = findAxisIntercepts(c2.fn, 0, -5, 5, 200);
+  assert.equal(ic.yIntercept, -4);
+  assert.ok(ic.xRoots.some((r) => Math.abs(r + 2) < 0.02));
+  assert.ok(ic.xRoots.some((r) => Math.abs(r - 2) < 0.02));
+
+  // Implicit multiplication & trig
+  const c3 = compileMathExpression('2x + sin(0)');
+  assert.equal(c3.ok, true);
+  assert.equal(c3.fn(3, 0), 6);
+
+  // Reject unsafe code injection attempts
+  assert.equal(compileMathExpression('window.alert(1)').ok, false);
+});
+
+test('FORMULAS_DATA exports intact dataset from formulasData.txt for Formula Library & Ctrl+K', () => {
+  assert.equal(FORMULAS_DATA.length, 24);
+  assert.ok(FORMULAS_DATA.every((f) => f.id && f.topic && f.grade && f.title && f.latex));
 });

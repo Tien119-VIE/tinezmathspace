@@ -49,7 +49,7 @@ export function makeId(prefix = 'id') {
 
 // ---------- EXAMS ----------
 
-const DEMO_SCHEMA_VERSION = 2;
+const DEMO_SCHEMA_VERSION = 3;
 
 export function loadExams() {
   const existing = safeRead(KEYS.exams, null);
