@@ -1455,6 +1455,43 @@
   text-align: center;
 }
 
+.latex-tabular-wrap {
+  margin: 10px 0;
+  overflow-x: auto;
+}
+
+.latex-tabular {
+  width: auto;
+  min-width: 240px;
+  border-collapse: collapse;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 0.9rem;
+}
+
+.latex-tabular th,
+.latex-tabular td {
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.latex-tabular th {
+  background: #F8FAFC;
+  font-weight: 700;
+  color: var(--brand-deep);
+}
+
+.latex-tabular.has-vgrid th,
+.latex-tabular.has-vgrid td {
+  border-right: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.latex-tabular.has-vgrid th:last-child,
+.latex-tabular.has-vgrid td:last-child {
+  border-right: 0;
+}
+
 .question-stem-wrap {
   display: flex;
   flex-direction: column;

@@ -309,7 +309,9 @@ function cleanTextFragment(str) {
   s = unwrapOneArgKeepContent(s, 'textit');
   s = unwrapOneArgKeepContent(s, 'emph');
   s = unwrapOneArgKeepContent(s, 'underline');
-  s = s.replace(/\\\\\s*/g, '\n').replace(/[ \t]{2,}/g, ' ').trim();
+  // Preserve `\\` inside math ($...$, $$...$$) and LaTeX environments (\begin{...}...\end{...})!
+  // Only normalize excessive spaces on plain lines.
+  s = s.replace(/[ \t]{2,}/g, ' ').trim();
   return s;
 }
 

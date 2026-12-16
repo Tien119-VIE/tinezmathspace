@@ -326,3 +326,31 @@ test('True/False (PHAN_2) can shuffle question order while preserving a, b, c, d
     assert.deepEqual(sq.answer, orig.answer);
   });
 });
+
+test('Canonical LaTeX preserves \\\\ row breaks inside pmatrix, cases, align*, and tabular', () => {
+  const tex = `
+\\begin{ex}
+Cho ma trận $A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$ và hệ:
+\\begin{align*}
+x + y &= 3 \\\\
+2x - y &= 0
+\\end{align*}
+Bảng số liệu:
+\\begin{tabular}{|c|c|}
+\\hline
+$x$ & $0$ \\\\
+\\hline
+$f(x)$ & $1$ \\\\
+\\hline
+\\end{tabular}
+\\choice{\\True $1$}{$2$}{$3$}{$4$}
+\\end{ex}`;
+
+  const parsed = parseLatexExam(tex, 'thptqg');
+  assert.equal(parsed.valid, true);
+  const prompt = parsed.questions[0].promptText;
+  assert.ok(prompt.includes('1 & 2 \\\\ 3 & 4'));
+  assert.ok(prompt.includes('\\begin{align*}'));
+  assert.ok(prompt.includes('x + y &= 3 \\\\'));
+  assert.ok(prompt.includes('\\begin{tabular}{|c|c|}'));
+});
