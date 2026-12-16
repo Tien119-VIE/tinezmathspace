@@ -1,0 +1,328 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  compareShortAnswer,
+  computeExamMaxScore,
+  defaultScoringConfig,
+  detectQuestionCropBoxes,
+  extractAnswerKeyFromPdfPages,
+  getSampleAnswerTxt,
+  gradeExam,
+  normalizeShortAnswer,
+  parseAnswerTxt,
+  parseTrueFalseAnswer,
+} from '../shared/examEngine.mjs';
+import {
+  exportCanonicalLatex,
+  generateShuffledExamVariant,
+  getSampleLatex,
+  parseLatexExam,
+  toCanonicalLatex,
+} from '../shared/latexCanonical.mjs';
+
+test('strict .txt parser handles THPTQG 3 parts, comments, blank lines & all answer formats', () => {
+  const txt = `
+# Ghi chú đầu file
+
+[PHAN 1]
+1. A
+2-b
+3: C
+
+[PHAN 2]
+1. Đ S Đ S
+2. DSDS
+3. Đ-S-Đ-S
+4. a) Đ, b) S, c) Đ, d) S
+
+[PHAN 3]
+1. 12,5
+2. -3
+3. 12345
+`;
+  const parsed = parseAnswerTxt(txt, 'thptqg');
+  assert.equal(parsed.errors.length, 0);
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.items.length, 10);
+
+  // Part 1 MCQ
+  assert.equal(parsed.items[0].answer, 'A');
+  assert.equal(parsed.items[1].answer, 'B');
+  assert.equal(parsed.items[2].answer, 'C');
+
+  // Part 2 True/False all 4 syntaxes
+  const expectedTf = { a: true, b: false, c: true, d: false };
+  assert.deepEqual(parsed.items[3].answer, expectedTf);
+  assert.deepEqual(parsed.items[4].answer, expectedTf);
+  assert.deepEqual(parsed.items[5].answer, expectedTf);
+  assert.deepEqual(parsed.items[6].answer, expectedTf);
+
+  // Part 3 Short answer normalization + >4 char warning (still valid!)
+  assert.equal(parsed.items[7].answer, '12.5');
+  assert.equal(parsed.items[7].status, 'valid');
+  assert.equal(parsed.items[9].answer, '12345');
+  assert.equal(parsed.items[9].status, 'warning');
+  assert.equal(parsed.warnings.length, 1);
+});
+
+test('strict .txt parser rejects invalid MCQ option and incomplete/extra True-False with exact line numbers', () => {
+  const txt = `[PHAN 1]
+1. E
+[PHAN 2]
+1. Đ S Đ
+2. Đ S Đ S Đ`;
+  const parsed = parseAnswerTxt(txt, 'thptqg');
+  assert.equal(parsed.valid, false);
+  assert.equal(parsed.errors.length, 3);
+  assert.equal(parsed.errors[0].line, 2);
+  assert.equal(parsed.errors[1].line, 4);
+  assert.equal(parsed.errors[2].line, 5);
+
+  assert.equal(parseTrueFalseAnswer('a) Đ, b) S, c) Đ').ok, false);
+  assert.equal(parseTrueFalseAnswer('T F T F').ok, true);
+  assert.deepEqual(parseTrueFalseAnswer('T F T F').value, { a: true, b: false, c: true, d: false });
+});
+
+test('strict .txt parser handles V-ACT 4 fixed sections cleanly', () => {
+  const sample = getSampleAnswerTxt('vact');
+  const parsed = parseAnswerTxt(sample, 'vact');
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.errors.length, 0);
+  assert.equal(parsed.items.length, 16);
+  assert.deepEqual(
+    parsed.sectionsSummary.map((s) => s.count),
+    [4, 4, 4, 4]
+  );
+});
+
+test('short answer numeric equivalence normalizes comma, dot, and extra whitespace', () => {
+  assert.equal(normalizeShortAnswer('  12 , 5 '), '12.5');
+  assert.equal(compareShortAnswer('12,5', '12.5'), true);
+  assert.equal(compareShortAnswer('12.50', '12,5'), true);
+  assert.equal(compareShortAnswer('−3', '-3'), true);
+  assert.equal(compareShortAnswer('12,6', '12.5'), false);
+});
+
+test('THPTQG progressive scoring rubric awards 0.1 / 0.25 / 0.5 / 1.0 for Part II and normalizes Part III', () => {
+  const exam = {
+    id: 'test-thpt',
+    preset: 'thptqg',
+    scoring: defaultScoringConfig('thptqg'),
+    questions: [
+      { id: 'q1', number: 1, sectionKey: 'PHAN_1', type: 'mcq', topic: 'Hàm số', answer: 'A' },
+      { id: 'q2', number: 1, sectionKey: 'PHAN_2', type: 'true_false', topic: 'Oxyz', answer: { a: true, b: false, c: true, d: false } },
+      { id: 'q3', number: 2, sectionKey: 'PHAN_2', type: 'true_false', topic: 'Hàm số', answer: { a: true, b: true, c: true, d: true } },
+      { id: 'q4', number: 3, sectionKey: 'PHAN_2', type: 'true_false', topic: 'Tích phân', answer: { a: false, b: false, c: true, d: true } },
+      { id: 'q5', number: 4, sectionKey: 'PHAN_2', type: 'true_false', topic: 'Xác suất', answer: { a: true, b: false, c: false, d: true } },
+      { id: 'q6', number: 1, sectionKey: 'PHAN_3', type: 'short_answer', topic: 'Tích phân', answer: '12.5' },
+    ],
+  };
+
+  assert.equal(computeExamMaxScore(exam), 4.75);
+
+  const result = gradeExam(exam, {
+    q1: 'A', // +0.25
+    q2: { a: true, b: true, c: false, d: true }, // 1/4 right => +0.1
+    q3: { a: true, b: true, c: false, d: false }, // 2/4 right => +0.25
+    q4: { a: false, b: false, c: true, d: false }, // 3/4 right => +0.5
+    q5: { a: true, b: false, c: false, d: true }, // 4/4 right => +1.0
+    q6: ' 12,5 ', // normalized match => +0.5
+  });
+
+  assert.equal(result.totalEarned, 2.6);
+  assert.equal(result.totalMax, 4.75);
+  assert.equal(result.questionResults[1].earnedPoints, 0.1);
+  assert.equal(result.questionResults[2].earnedPoints, 0.25);
+  assert.equal(result.questionResults[3].earnedPoints, 0.5);
+  assert.equal(result.questionResults[4].earnedPoints, 1.0);
+  assert.equal(result.questionResults[5].isCorrect, true);
+});
+
+test('V-ACT grading aggregates 4 sections on 1200 scale accurately', () => {
+  const exam = {
+    id: 'test-vact',
+    preset: 'vact',
+    scoring: defaultScoringConfig('vact'),
+    questions: [
+      { id: 'tv1', number: 1, sectionKey: 'TIENG_VIET', type: 'mcq', topic: 'Tiếng Việt', answer: 'A' },
+      { id: 'tv2', number: 2, sectionKey: 'TIENG_VIET', type: 'mcq', topic: 'Tiếng Việt', answer: 'B' },
+      { id: 'en1', number: 3, sectionKey: 'TIENG_ANH', type: 'mcq', topic: 'Tiếng Anh', answer: 'C' },
+      { id: 'm1', number: 4, sectionKey: 'TOAN_HOC', type: 'mcq', topic: 'Toán học', answer: 'D' },
+      { id: 's1', number: 5, sectionKey: 'TU_DUY_KHOA_HOC', type: 'mcq', topic: 'Tư duy khoa học', answer: 'A' },
+    ],
+  };
+
+  assert.equal(computeExamMaxScore(exam), 1200);
+  const res = gradeExam(exam, { tv1: 'A', tv2: 'C', en1: 'C', m1: 'D', s1: 'B' });
+  // Tiếng Việt 1/2 = 150, Tiếng Anh 1/1 = 300, Toán 1/1 = 300, TDKH 0/1 = 0 => 750
+  assert.equal(res.totalEarned, 750);
+  assert.equal(res.sectionBreakdown.length, 4);
+});
+
+test('PDF text-coordinate auto-cropper detects Phần and Câu bounding boxes in order', () => {
+  const boxes = detectQuestionCropBoxes(
+    [
+      {
+        pageIndex: 0,
+        width: 600,
+        height: 1000,
+        items: [
+          { str: 'Phần 1. Trắc nghiệm nhiều phương án', x: 40, y: 60, height: 14 },
+          { str: 'Câu 1. Tìm cực trị hàm số', x: 40, y: 120, height: 12 },
+          { str: 'Câu 2. Tính tích phân sau', x: 40, y: 340, height: 12 },
+          { str: 'Phần 2. Trắc nghiệm Đúng Sai', x: 40, y: 580, height: 14 },
+          { str: 'Câu 1. Xét các mệnh đề trong Oxyz', x: 40, y: 640, height: 12 },
+        ],
+      },
+    ],
+    'thptqg'
+  );
+
+  assert.equal(boxes.length, 3);
+  assert.equal(boxes[0].sectionKey, 'PHAN_1');
+  assert.equal(boxes[0].number, 1);
+  assert.ok(boxes[0].yEndRatio > boxes[0].yStartRatio);
+  assert.equal(boxes[1].sectionKey, 'PHAN_1');
+  assert.equal(boxes[1].number, 2);
+  assert.equal(boxes[2].sectionKey, 'PHAN_2');
+  assert.equal(boxes[2].type, 'true_false');
+});
+
+test('PDF auto-cropper stops before Lời giải / Ghi chú and extracts horizontal BẢNG ĐÁP ÁN', () => {
+  const pages = [
+    {
+      pageIndex: 0,
+      width: 600,
+      height: 1000,
+      items: [
+        { str: 'CÂU 1 VẬN DỤNG Cho ma trận A khả nghịch.', x: 40, y: 180, height: 12 },
+        { str: 'A. 3a+b-9=0   B. 3a+3b-9!=0', x: 40, y: 240, height: 12 },
+        { str: '→ Lời giải / Ghi chú:', x: 40, y: 270, height: 12 },
+        { str: 'CÂU 2 VẬN DỤNG Tìm m.', x: 40, y: 650, height: 12 },
+      ],
+    },
+    {
+      pageIndex: 9,
+      width: 600,
+      height: 1000,
+      items: [
+        { str: '⋆ BẢNG ĐÁP ÁN', x: 40, y: 580, height: 14 },
+        { str: '1 2 3 4 5', x: 60, y: 630, height: 12 },
+        { str: 'B C C B A', x: 60, y: 660, height: 12 },
+      ],
+    },
+  ];
+
+  const boxes = detectQuestionCropBoxes(pages, 'thptqg');
+  assert.equal(boxes.length, 2);
+  // Box 1 must stop before `→ Lời giải / Ghi chú:` (y=270 => 0.27) rather than extending to Câu 2 (y=650)
+  assert.ok(boxes[0].yEndRatio <= 0.28);
+
+  const keyRes = extractAnswerKeyFromPdfPages(pages, 'thptqg');
+  assert.equal(keyRes.found, true);
+  assert.equal(keyRes.count, 5);
+  assert.deepEqual(
+    keyRes.answers.map((a) => a.answer),
+    ['B', 'C', 'C', 'B', 'A']
+  );
+});
+
+test('Canonical Simplified LaTeX expands custom macros, strips decorative commands, and extracts all 3 question types', () => {
+  const sample = getSampleLatex('thptqg');
+  const { canonical, stats } = toCanonicalLatex(sample);
+
+  // Macros \R and \vt expanded; preamble & \textcolor & \vspace removed
+  assert.ok(canonical.includes('\\mathbb{R}'));
+  assert.ok(canonical.includes('\\overrightarrow{n}_1'));
+  assert.equal(canonical.includes('\\documentclass'), false);
+  assert.equal(canonical.includes('\\textcolor'), false);
+  assert.equal(canonical.includes('\\vspace'), false);
+  assert.ok(stats.expandedMacros.includes('\\R'));
+  assert.ok(stats.expandedMacros.includes('\\vt'));
+
+  const parsed = parseLatexExam(sample, 'thptqg');
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.questions.length, 5);
+  assert.equal(parsed.questions[0].type, 'mcq');
+  assert.equal(parsed.questions[0].answer, 'B');
+  assert.equal(parsed.questions[3].type, 'true_false');
+  assert.deepEqual(parsed.questions[3].answer, { a: true, b: false, c: true, d: true });
+  assert.equal(parsed.questions[4].type, 'short_answer');
+  assert.equal(parsed.questions[4].answer, '12.5');
+});
+
+test('Shuffled exam variant remaps official MCQ answers accurately and round-trips through Canonical .tex export', () => {
+  const parsed = parseLatexExam(getSampleLatex('hk251'), 'thptqg');
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.questions.length, 3);
+
+  const variant101 = generateShuffledExamVariant(parsed.questions, {
+    seed: 101,
+    shuffleQuestions: true,
+    shuffleChoices: true,
+  });
+
+  // Verify every shuffled question still maps its official answer letter to the EXACT original correct choice text
+  const letters = ['A', 'B', 'C', 'D'];
+  for (const sq of variant101) {
+    const orig = parsed.questions.find((o) => o.promptText === sq.promptText);
+    assert.ok(orig);
+    const origBody = orig.choices[letters.indexOf(orig.answer)].replace(/^[ABCD]\.\s*/, '').trim();
+    const newBody = sq.choices[letters.indexOf(sq.answer)].replace(/^[ABCD]\.\s*/, '').trim();
+    assert.equal(newBody, origBody);
+  }
+
+  // Export clean Canonical .tex and re-parse -> must remain 100% valid with same question count
+  const exported = exportCanonicalLatex(
+    { title: 'HK251 Ca 1', preset: 'thptqg', durationMinutes: 70, questions: variant101 },
+    { includeSolutions: true, examCode: '101' }
+  );
+  const reparsed = parseLatexExam(exported, 'thptqg');
+  assert.equal(reparsed.valid, true);
+  assert.equal(reparsed.questions.length, 3);
+});
+
+test('Canonical V-ACT LaTeX sample parses all 4 fixed sections separately', () => {
+  const parsed = parseLatexExam(getSampleLatex('vact'), 'vact');
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.questions.length, 8);
+  assert.deepEqual(
+    parsed.questions.map((q) => q.sectionKey),
+    [
+      'TIENG_VIET',
+      'TIENG_VIET',
+      'TIENG_ANH',
+      'TIENG_ANH',
+      'TOAN_HOC',
+      'TOAN_HOC',
+      'TU_DUY_KHOA_HOC',
+      'TU_DUY_KHOA_HOC',
+    ]
+  );
+
+  // V-ACT is allowed to shuffle
+  const vactShuffled = generateShuffledExamVariant(parsed.questions, {
+    seed: 205,
+    shuffleQuestions: true,
+    shuffleChoices: true,
+  });
+  assert.equal(vactShuffled.length, 8);
+});
+
+test('True/False (PHAN_2) can shuffle question order while preserving a, b, c, d sub-items', () => {
+  const sample = parseLatexExam(getSampleLatex('thptqg'), 'thptqg').questions;
+  const tfOrig = sample.filter((q) => q.sectionKey === 'PHAN_2');
+  const shuffled = generateShuffledExamVariant(sample, {
+    seed: 999,
+    shuffleQuestions: true,
+    shuffleChoices: true,
+  });
+  const tfAfter = shuffled.filter((q) => q.sectionKey === 'PHAN_2');
+  assert.equal(tfAfter.length, tfOrig.length);
+  tfAfter.forEach((sq) => {
+    const orig = tfOrig.find((o) => o.promptText === sq.promptText);
+    assert.ok(orig);
+    assert.deepEqual(sq.subItems, orig.subItems);
+    assert.deepEqual(sq.answer, orig.answer);
+  });
+});

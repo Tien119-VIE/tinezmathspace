@@ -1,0 +1,18 @@
+## Trạng thái source mới nhất — UI/UX 16/12/2026 (UTC+7)
+
+Ưu tiên mục này khi khác hồ sơ lịch sử bên dưới. Workspace G:\tinezmathspace-main không có .git; đã sửa source đang dùng ở src/, không sửa các bản main.jsx/CourseView.jsx/refresh.css trùng tên tại thư mục gốc. Người dùng yêu cầu làm đẹp, animation mượt, nút đăng nhập góc phải, bỏ ASCII Magic, sửa sidebar và hướng dẫn cần đăng nhập; sau đó gửi thêm ảnh lỗi giới thiệu khóa trên iPad.
+
+Thay đổi:
+- src/style.css: bỏ selector .nav span gây ép nhãn menu vào bề rộng icon.
+- src/refresh.css: nhãn menu một dòng, sidebar có chiều cao/scroll phù hợp, nền trắng, bố cục responsive, khung khóa flex-wrap sửa iPad, tiến độ dễ đọc, hiệu ứng hover/chuyển trang và reduced-motion.
+- src/HeroComposition.jsx: thay ASCII bằng thẻ tiến độ, dùng đúng phần trăm dữ liệu, bỏ fallback 92% và thanh tiến độ giả của sidebar. Xóa src/WinterAsciiLab.jsx; không còn import hoặc điều khiển ASCII.
+- src/main.jsx: nút Đăng nhập ở topbar; avatar tài khoản thật mở trang tài khoản; lưu ý truy cập bài học; trạng thái thiếu cấu hình rõ ràng; hướng dẫn video chưa có link; Escape đóng popover; focus điều hướng; ngăn lưu lặp; bảo vệ response tải dữ liệu cũ sau đổi phiên; xóa dữ liệu phiên khi đăng xuất; lỗi nhật ký không biến đăng nhập thành thất bại; tái sử dụng React root khi HMR.
+- src/CourseView.jsx: giữ số thứ tự gốc khi lọc bài.
+- vite.config.js: tách React/Supabase để cache; giữ lazy Admin. netlify.toml: rewrite /api/* trước SPA fallback, khớp client hiện có.
+
+Không sửa auth phía server, SQL/RLS, Sheet, domain/OG hoặc dữ liệu khóa. Không tự cấp quyền, không deploy. Chủ dự án trước đây nói đã nối GitHub/Supabase; môi trường cục bộ của phiên này không có env/tài khoản thử nên không chứng nhận dịch vụ thật.
+
+Kết quả: build đạt; core 8/8; tổng unit 9/10. Test còn lỗi: PNG OG hiện có 1672×941 khác metadata 1731×909 (không sửa trong phạm vi UI; cần xác nhận domain trước chỉnh metadata theo AGENTS). Live RLS SKIP. Đã thao tác demo và kiểm tra responsive bằng trình duyệt, gồm sửa iPad 820/1024px. Chi tiết bằng chứng và giới hạn trong VERIFICATION.md. Đọc UI-UPDATE-2026-12-16.md để áp dụng source; không dùng dist demo thay site thật đang có cấu hình.
+
+---
+

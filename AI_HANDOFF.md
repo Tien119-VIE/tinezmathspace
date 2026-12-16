@@ -1,3 +1,35 @@
+## Trạng thái mới nhất — Exam Mode, Canonical LaTeX Studio & Mistake Vault (16/12/2026 UTC+7)
+
+- Đã tích hợp 2 mục Sidebar mới: **Luyện đề** (`exams`) và **Sổ tay lỗi sai** (`vault`) tuân thủ `DESIGN_SYSTEM.md` (trắng tinh khiết `#FFFFFF`, canvas `#F6F8FC`, xanh học thuật `#2563EB`, `Plus Jakarta Sans` / `Inter` / `JetBrains Mono`). Dữ liệu tạm lưu qua `localStorage` (`tinez_exams_v1`, `tinez_exam_attempts_v1`, `tinez_mistake_vault_v1`) với cấu trúc JSON sẵn sàng nối Supabase sau.
+- **Module 1 — Teacher Exam Studio (`src/exam/ExamStudio.jsx`, `shared/latexCanonical.mjs`, `src/exam/pdfCropper.js`):**
+  - Luồng chính **Import LaTeX (.tex) → Canonical Simplified LaTeX**: tự bung `\newcommand`/`\def` (kèm macro toán VN `\R`, `\vt`, `\heva`...), gỡ preamble/màu sắc/lệnh trang trí, bóc tách tự động cả `ex_test` (`\begin{ex}`, `\choice`, `\choiceTF`, `\shortans`, `\loigiai`, `\True`) và LaTeX thường; xem trực tiếp KaTeX; sinh nhiều mã đề (`101`, `102`, `103`...) có đảo câu (tôn trọng nhóm khóa) & đảo đáp án A/B/C/D tự cập nhật key; xuất lại Canonical `.tex` sạch và `.txt` đáp án.
+  - Vẫn giữ tab **Import PDF** (`pdfjs-dist` + Canvas) có nâng cấp dừng trước `→ Lời giải / Ghi chú:`, trích xuất `BẢNG ĐÁP ÁN` ngang, vẽ khung bằng chuột và ghép khung cắt; cộng bộ chia điểm 2 Preset (THPTQG 2025+ lũy tiến `0.1/0.25/0.5/1.0` & V-ACT 4 phần 1200đ) và Strict `.txt` Validator.
+  - **Lưu ý phân quyền tạm thời:** Theo yêu cầu chủ dự án để tiện debug trước khi điền `.env` Supabase, hiện `src/main.jsx` đang tạm truyền `canCreateExam={true}` và `canTakeExam={true}`. Khi chủ dự án yêu cầu khóa lại, đổi về `canCreateExam={!demo && profile?.role === 'admin'}` và `canTakeExam={!demo && Boolean(session)}`.
+- **Module 2 — Student Exam Room & Result (`src/exam/ExamRoom.jsx`, `src/exam/ExamResult.jsx`):** Bố cục 70/30 Split-View; cho phép **chọn đáp án trực tiếp ngay trên từng thẻ câu hỏi bên trái** (MCQ, Đúng/Sai, Trả lời ngắn) đồng bộ 2 chiều với phiếu OMR cột phải; đồng hồ `JetBrains Mono`, bộ lọc `Tất cả`/`Chưa làm`/`Phân vân`, chấm điểm tự động, biểu đồ điểm mạnh/yếu theo phần & chuyên đề, lưu 1-click vào Mistake Vault.
+- **Module 3 — Mistake Vault (`src/vault/MistakeVault.jsx`, `src/vault/FormulaModal.jsx`, `src/vault/RapidReviewModal.jsx`, `src/vault/MathText.jsx`):** Lưu lỗi sai từ bài thi, thêm công thức KaTeX (live preview + dán ảnh `Ctrl+V`), lọc theo chuyên đề & mức độ (`🔴 Hay sai`, `🟡 Đang ôn`, `🟢 Đã nắm chắc`), chế độ **Ôn cấp tốc** ẩn đáp án cũ.
+- **Sửa lỗi CSS Hero:** Đã bổ sung CSS cho `.hero-visual` trong `src/refresh.css` (trước đó thiếu định vị khiến SVG giãn 2300px).
+- Kiểm thử: `node --test tests/exam.test.mjs tests/core.test.mjs` đạt **18/18 PASS**; `pnpm build` đạt không cảnh báo; Live Supabase RLS **SKIP** (chưa điền `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`).
+
+---
+
+## Trạng thái source mới nhất — UI/UX 16/12/2026 (UTC+7)
+
+Ưu tiên mục này khi khác hồ sơ lịch sử bên dưới. Workspace G:\tinezmathspace-main không có .git; đã sửa source đang dùng ở src/, không sửa các bản main.jsx/CourseView.jsx/refresh.css trùng tên tại thư mục gốc. Người dùng yêu cầu làm đẹp, animation mượt, nút đăng nhập góc phải, bỏ ASCII Magic, sửa sidebar và hướng dẫn cần đăng nhập; sau đó gửi thêm ảnh lỗi giới thiệu khóa trên iPad.
+
+Thay đổi:
+- src/style.css: bỏ selector .nav span gây ép nhãn menu vào bề rộng icon.
+- src/refresh.css: nhãn menu một dòng, sidebar có chiều cao/scroll phù hợp, nền trắng, bố cục responsive, khung khóa flex-wrap sửa iPad, tiến độ dễ đọc, hiệu ứng hover/chuyển trang và reduced-motion.
+- src/HeroComposition.jsx: thay ASCII bằng thẻ tiến độ, dùng đúng phần trăm dữ liệu, bỏ fallback 92% và thanh tiến độ giả của sidebar. Xóa src/WinterAsciiLab.jsx; không còn import hoặc điều khiển ASCII.
+- src/main.jsx: nút Đăng nhập ở topbar; avatar tài khoản thật mở trang tài khoản; lưu ý truy cập bài học; trạng thái thiếu cấu hình rõ ràng; hướng dẫn video chưa có link; Escape đóng popover; focus điều hướng; ngăn lưu lặp; bảo vệ response tải dữ liệu cũ sau đổi phiên; xóa dữ liệu phiên khi đăng xuất; lỗi nhật ký không biến đăng nhập thành thất bại; tái sử dụng React root khi HMR.
+- src/CourseView.jsx: giữ số thứ tự gốc khi lọc bài.
+- vite.config.js: tách React/Supabase để cache; giữ lazy Admin. netlify.toml: rewrite /api/* trước SPA fallback, khớp client hiện có.
+
+Không sửa auth phía server, SQL/RLS, Sheet, domain/OG hoặc dữ liệu khóa. Không tự cấp quyền, không deploy. Chủ dự án trước đây nói đã nối GitHub/Supabase; môi trường cục bộ của phiên này không có env/tài khoản thử nên không chứng nhận dịch vụ thật.
+
+Kết quả: build đạt; core 8/8; tổng unit 9/10. Test còn lỗi: PNG OG hiện có 1672×941 khác metadata 1731×909 (không sửa trong phạm vi UI; cần xác nhận domain trước chỉnh metadata theo AGENTS). Live RLS SKIP. Đã thao tác demo và kiểm tra responsive bằng trình duyệt, gồm sửa iPad 820/1024px. Chi tiết bằng chứng và giới hạn trong VERIFICATION.md. Đọc UI-UPDATE-2026-12-16.md để áp dụng source; không dùng dist demo thay site thật đang có cấu hình.
+
+---
+
 # TinezMathSpace — hồ sơ bàn giao cho AI tiếp nối
 
 **Phiên bản source: 1.2.0. Cập nhật: 30/11/2026, múi giờ Asia/Ho_Chi_Minh (UTC+7).**
@@ -259,3 +291,4 @@ Trang https://musical-truffle-395188.netlify.app/ hiện trả HTTP 200 (thay ch
 
 Chủ dự án xác nhận đã kết nối GitHub/Supabase, chưa đồng bộ Sheet. Các trạng thái chưa cấu hình ở phần lịch sử không còn phản ánh đầy đủ môi trường của chủ dự án; agent chưa tự kiểm chứng đăng nhập thật.
 Thay src/MathArt.jsx và src/refresh.css, thêm 5 ảnh gốc vào public/math-gallery. Ảnh thứ sáu là ảnh cụm hình cũ để chỉ vị trí cần thay, không thêm vào gallery. Giữ nguyên công thức/số đo/ký hiệu bằng cách sao chép nguyên ảnh, không dùng ảnh tạo sinh. Dialog xem lớn có nút đóng và Escape qua native dialog. Không thay main/client/Admin, Functions/SQL/shared hoặc cấu hình Netlify, package và lockfile. Xem THEME-UPDATE.md để cập nhật chỉ các file giao diện qua repository hiện tại. Không chạy lại schema.sql và không dùng dist demo ghi đè site thật.
+

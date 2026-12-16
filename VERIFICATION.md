@@ -1,3 +1,30 @@
+## Cập nhật Exam Mode (Canonical LaTeX Studio + Exam Room) & Mistake Vault — 16/12/2026 (UTC+7)
+
+- **PASS — 18/18 unit tests (`tests/core.test.mjs` 8/8 + `tests/exam.test.mjs` 10/10):** xác minh Canonical Simplified LaTeX (bung `\newcommand`/`\def`, gỡ trang trí, bóc tách `\choice`/`\choiceTF`/`\shortans`), đảo mã đề & tự cập nhật key + round-trip `.tex`, strict `.txt` parser + báo lỗi đỏ đúng dòng, chuẩn hóa số thực `,`/`.`, chấm lũy tiến THPTQG `0.1/0.25/0.5/1.0`, tổng hợp V-ACT 4 phần thang 1200, auto-crop PDF dừng trước `Lời giải / Ghi chú:` và trích xuất `BẢNG ĐÁP ÁN` ngang.
+- **PASS — production build (`pnpm build`):** thành công, không cảnh báo CSS/JS; tách chunk `ExamHub`, `MistakeVault`, `MathText`, `katex-vendor`, `pdf-vendor`, `pdf.worker.min.mjs`.
+- **KNOWN UNCHANGED — `tests/social.test.mjs`:** không sửa ảnh/metadata OG trong đợt này (vẫn lệch 1672×941 vs 1731×909 như bản ghi trước).
+- **SKIP — live Supabase / đăng nhập thật:** `.env` cục bộ chưa điền `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`; hiện tạm mở khóa Studio & Phòng thi ở Demo theo yêu cầu debug của chủ dự án.
+
+---
+
+## Cập nhật UI/UX — 16/12/2026 (UTC+7)
+
+Đây là kết quả của source cục bộ hiện tại, chưa phải xác nhận website live. Các mục lịch sử bên dưới được giữ để tham khảo.
+
+- **PASS — production build:** Vite build thành công; tách React và Supabase thành các chunk cache riêng; trang quản trị vẫn lazy-load. Gói app khoảng 54.27 kB (16.92 kB gzip), React 221.70 kB, Supabase 227.07 kB. Đây là kích thước file, không phải số đo tốc độ tải thực tế.
+- **PASS — 8/8 core tests:** validation URL/nội dung, Sheet, bản ghi đè, quyền admin phía server.
+- **PARTIAL — toàn bộ unit tests 9/10:** test metadata văn bản đạt; test kích thước ảnh chia sẻ thất bại do ảnh hiện có là 1672×941 nhưng metadata khai báo 1731×909. Chưa sửa ảnh/metadata/domain trong lần chỉnh UI này. Không bỏ hoặc nới lỏng bài test.
+- **SKIP — live Supabase RLS:** thiếu biến môi trường/tài khoản thử nghiệm. Không có .env cục bộ hoặc biến Supabase/Sheet phù hợp trong phiên này.
+- **PASS — thao tác demo qua trình duyệt:** mở bài, ghi chú và thông báo lưu, đánh dấu hoàn thành (hero cập nhật 0% → 25% với 1/4 bài), tìm kiếm toàn cục, Escape đóng tìm kiếm, lọc bài trong khóa, lọc V-ACT đủ 6 nhóm nội dung, trả về đủ 8 khóa, thông báo lịch rỗng, chuyển đến đăng nhập và quay lại demo. Trường đăng nhập bị vô hiệu hóa kèm giải thích khi thiếu cấu hình, không tạo thành công giả.
+- **PASS — kiểm tra responsive cục bộ:** trang chủ desktop 1440px; trang chủ/đăng nhập/danh sách bài ở 390px và danh sách bài ở 320px; không tràn ngang toàn trang ở các khung đã đo. Menu ngang điện thoại chủ động có vùng cuộn riêng.
+- **PASS — sửa thêm theo ảnh iPad của chủ dự án:** giới thiệu khóa đổi sang flex-wrap, dành tối thiểu không gian hữu ích cho phần mô tả. Bản build ở 820px có phần mô tả rộng 475.2px và tiến độ nằm phía dưới; 1024px rộng 679.2px và cũng tách hàng. Ảnh xác nhận: artifacts/ipad-course-fixed.png. Không gọi kiểm tra trình duyệt giả lập kích thước là đã thử trên thiết bị iPad vật lý.
+- **PASS — production smoke:** bản dist phục vụ tại localhost:4173 tải được các chunk và giao diện; phiên kiểm tra bản production không ghi nhận console warning/error. Trong quá trình HMR bản dev từng có lỗi tạo React root lặp; entry đã sửa tái sử dụng root khi reload module.
+- **REVIEWED — reduced motion:** CSS tắt animation/transition khi prefers-reduced-motion: reduce; chưa mô phỏng tùy chọn hệ điều hành bằng trình duyệt. Animation mới dùng transform/opacity, không thêm thư viện animation hoặc vòng lặp canvas/ASCII.
+- **REVIEWED, chưa chạy live — API Netlify:** thêm rewrite /api/* → /.netlify/functions/:splat trước SPA fallback, khớp đường dẫn đang dùng trong src/client.js. Không đổi logic Function, SQL/RLS hoặc quyền khóa học.
+- **Chưa kiểm chứng:** đăng nhập/đăng xuất thật, đổi mật khẩu thật, admin CRUD, lưu tiến độ database, đồng bộ Sheet, phát video/Drive/Azota/Meet thật. Không triển khai công khai.
+
+---
+
 # Kết quả kiểm tra bàn giao
 
 Ngày 30/11/2026 (giờ Việt Nam).
@@ -37,3 +64,4 @@ Chủ dự án xác nhận đã kết nối GitHub/Supabase, chưa đồng bộ 
 Thay src/MathArt.jsx và src/refresh.css, thêm 5 ảnh gốc vào public/math-gallery. Ảnh thứ sáu là ảnh cụm hình cũ để chỉ vị trí cần thay, không thêm vào gallery. Giữ nguyên công thức/số đo/ký hiệu bằng cách sao chép nguyên ảnh, không dùng ảnh tạo sinh. Dialog xem lớn có nút đóng và Escape qua native dialog. Không thay main/client/Admin, Functions/SQL/shared hoặc cấu hình Netlify, package và lockfile. Xem THEME-UPDATE.md để cập nhật chỉ các file giao diện qua repository hiện tại. Không chạy lại schema.sql và không dùng dist demo ghi đè site thật.
 
 Kết quả theme refresh: production build thành công; 10/10 unit tests đạt. So sánh SHA256 với ZIP gốc: chỉ MathArt.jsx, refresh.css và hai hồ sơ thay đổi (ngoài dist build); các file auth/client/main/Admin/Functions/SQL/config/package/shared giữ nguyên. 5 ảnh được sao chép nguyên bản. Chưa kiểm tra giao diện qua trình duyệt hoặc tài khoản thật; chưa triển khai live.
+

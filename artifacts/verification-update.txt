@@ -1,0 +1,18 @@
+## Cập nhật UI/UX — 16/12/2026 (UTC+7)
+
+Đây là kết quả của source cục bộ hiện tại, chưa phải xác nhận website live. Các mục lịch sử bên dưới được giữ để tham khảo.
+
+- **PASS — production build:** Vite build thành công; tách React và Supabase thành các chunk cache riêng; trang quản trị vẫn lazy-load. Gói app khoảng 54.27 kB (16.92 kB gzip), React 221.70 kB, Supabase 227.07 kB. Đây là kích thước file, không phải số đo tốc độ tải thực tế.
+- **PASS — 8/8 core tests:** validation URL/nội dung, Sheet, bản ghi đè, quyền admin phía server.
+- **PARTIAL — toàn bộ unit tests 9/10:** test metadata văn bản đạt; test kích thước ảnh chia sẻ thất bại do ảnh hiện có là 1672×941 nhưng metadata khai báo 1731×909. Chưa sửa ảnh/metadata/domain trong lần chỉnh UI này. Không bỏ hoặc nới lỏng bài test.
+- **SKIP — live Supabase RLS:** thiếu biến môi trường/tài khoản thử nghiệm. Không có .env cục bộ hoặc biến Supabase/Sheet phù hợp trong phiên này.
+- **PASS — thao tác demo qua trình duyệt:** mở bài, ghi chú và thông báo lưu, đánh dấu hoàn thành (hero cập nhật 0% → 25% với 1/4 bài), tìm kiếm toàn cục, Escape đóng tìm kiếm, lọc bài trong khóa, lọc V-ACT đủ 6 nhóm nội dung, trả về đủ 8 khóa, thông báo lịch rỗng, chuyển đến đăng nhập và quay lại demo. Trường đăng nhập bị vô hiệu hóa kèm giải thích khi thiếu cấu hình, không tạo thành công giả.
+- **PASS — kiểm tra responsive cục bộ:** trang chủ desktop 1440px; trang chủ/đăng nhập/danh sách bài ở 390px và danh sách bài ở 320px; không tràn ngang toàn trang ở các khung đã đo. Menu ngang điện thoại chủ động có vùng cuộn riêng.
+- **PASS — sửa thêm theo ảnh iPad của chủ dự án:** giới thiệu khóa đổi sang flex-wrap, dành tối thiểu không gian hữu ích cho phần mô tả. Bản build ở 820px có phần mô tả rộng 475.2px và tiến độ nằm phía dưới; 1024px rộng 679.2px và cũng tách hàng. Ảnh xác nhận: artifacts/ipad-course-fixed.png. Không gọi kiểm tra trình duyệt giả lập kích thước là đã thử trên thiết bị iPad vật lý.
+- **PASS — production smoke:** bản dist phục vụ tại localhost:4173 tải được các chunk và giao diện; phiên kiểm tra bản production không ghi nhận console warning/error. Trong quá trình HMR bản dev từng có lỗi tạo React root lặp; entry đã sửa tái sử dụng root khi reload module.
+- **REVIEWED — reduced motion:** CSS tắt animation/transition khi prefers-reduced-motion: reduce; chưa mô phỏng tùy chọn hệ điều hành bằng trình duyệt. Animation mới dùng transform/opacity, không thêm thư viện animation hoặc vòng lặp canvas/ASCII.
+- **REVIEWED, chưa chạy live — API Netlify:** thêm rewrite /api/* → /.netlify/functions/:splat trước SPA fallback, khớp đường dẫn đang dùng trong src/client.js. Không đổi logic Function, SQL/RLS hoặc quyền khóa học.
+- **Chưa kiểm chứng:** đăng nhập/đăng xuất thật, đổi mật khẩu thật, admin CRUD, lưu tiến độ database, đồng bộ Sheet, phát video/Drive/Azota/Meet thật. Không triển khai công khai.
+
+---
+

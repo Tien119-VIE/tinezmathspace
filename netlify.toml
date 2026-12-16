@@ -7,6 +7,10 @@ NODE_VERSION = "22"
 directory = "netlify/functions"
 node_bundler = "esbuild"
 [[redirects]]
+from = "/api/*"
+to = "/.netlify/functions/:splat"
+status = 200
+[[redirects]]
 from = "/*"
 to = "/index.html"
 status = 200
@@ -16,4 +20,4 @@ for = "/*"
 X-Content-Type-Options = "nosniff"
 Referrer-Policy = "strict-origin-when-cross-origin"
 X-Frame-Options = "DENY"
-Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube-nocookie.com https://drive.google.com https://azota.vn https://*.azota.vn; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube-nocookie.com https://drive.google.com https://azota.vn https://*.azota.vn; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

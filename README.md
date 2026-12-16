@@ -1,3 +1,5 @@
+> **Cập nhật UI/UX 16/12/2026:** xem [hướng dẫn cập nhật](UI-UPDATE-2026-12-16.md) và kết quả mới nhất trong [VERIFICATION.md](VERIFICATION.md). Bản cục bộ đã kiểm giao diện, chưa xác minh dịch vụ thật hoặc deploy. Các mô tả v1.2 bên dưới là hồ sơ lịch sử.
+
 # TinezMathSpace MVP v1.2
 
 **AI tiếp nối:** đọc `AGENTS.md` và `AI_HANDOFF.md`. Cách gửi cho AI khác có trong `START-HERE.txt`.
@@ -134,3 +136,4 @@ Có mã nguồn cho portal học sinh, CRUD admin, cấp/reset/khóa tài khoả
 Hoãn mã kích hoạt, analytics chi tiết, chống tải/chia sẻ video, thanh toán, multi-teacher, tự đồng bộ theo lịch. Chưa có optimistic concurrency cho hai admin sửa cùng bài; lượt lưu sau cùng thắng. Bản ghi đè là toàn bộ nội dung, không phải từng trường. Chưa cấu hình dịch vụ thật nên không coi các luồng tài khoản, database và Sheet là đã xác minh end-to-end. Xem `VERIFICATION.md` cho kết quả thực tế.
 
 Tài liệu nền tảng đã đối chiếu: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Supabase createUser](https://supabase.com/docs/reference/javascript/auth-admin-createuser), [Netlify Functions](https://docs.netlify.com/build/functions/get-started/).
+
