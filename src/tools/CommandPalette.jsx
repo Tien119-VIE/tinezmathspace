@@ -6,7 +6,10 @@ import { FORMULAS_DATA } from '../formulasData';
 import { MathFormula } from '../vault/MathText';
 
 const QUICK_ACTIONS = [
-  { id: 'tool:graph2d', label: 'Mở Mô phỏng Đồ thị 2D (Oxy)', hint: 'Vẽ hàm số, tham số m, giao điểm', badge: '2D Oxy' },
+  { id: 'tool:vtable', label: 'Tạo Bảng Biến Thiên (SGK · TikZ)', hint: 'Bậc 3, bậc 4, phân thức 1/1 & 2/1 · Xuất PNG/TikZ', badge: 'BBT' },
+  { id: 'tool:paramlab', label: 'Mở Đồ thị Tham số m (Slider Lab)', hint: 'Thanh trượt m Play/Pause · Cực trị & Giao điểm', badge: 'Tham số m' },
+  { id: 'tool:trigstats', label: 'Vòng tròn Lượng giác & Thống kê 12', hint: 'Kéo điểm M · Q₁, Q₂, Q₃, ΔQ, s² & Histogram', badge: 'LG & TK' },
+  { id: 'tool:graph2d', label: 'Mở Mô phỏng Đồ thị 2D (Oxy)', hint: 'Vẽ nhiều hàm số, kéo Zoom/Pan', badge: '2D Oxy' },
   { id: 'tool:space3d', label: 'Mở Mô phỏng Không gian 3D (Oxyz)', hint: 'Xoay 360°, Điểm, Vector, Mặt phẳng, Mặt cầu', badge: '3D Oxyz' },
   { id: 'tool:formulas', label: 'Mở Thư viện Công thức Toán 10–12', hint: 'Lọc theo lớp & chuyên đề, Copy LaTeX', badge: 'KaTeX' },
   { id: 'tool:scratchpad', label: 'Mở Bảng nháp Toán học', hint: 'Vẽ hình phác thảo & lưu Mistake Vault', badge: 'Nháp' },

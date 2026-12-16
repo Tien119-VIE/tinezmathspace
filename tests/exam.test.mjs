@@ -20,6 +20,12 @@ import {
   toCanonicalLatex,
 } from '../shared/latexCanonical.mjs';
 import { compileMathExpression, findAxisIntercepts } from '../shared/mathEval.mjs';
+import {
+  analyzeVariationFunction,
+  computeGroupedStats,
+  findLocalExtrema,
+  generateTikzVariationCode,
+} from '../shared/mathToolsEngine.mjs';
 import { FORMULAS_DATA } from '../src/formulasData.js';
 
 test('strict .txt parser handles THPTQG 3 parts, comments, blank lines & all answer formats', () => {
@@ -385,4 +391,68 @@ test('CSP-safe math expression parser evaluates 2D functions with parameter m an
 test('FORMULAS_DATA exports intact dataset from formulasData.txt for Formula Library & Ctrl+K', () => {
   assert.equal(FORMULAS_DATA.length, 24);
   assert.ok(FORMULAS_DATA.every((f) => f.id && f.topic && f.grade && f.title && f.latex));
+});
+
+test('Variation Table Engine analyzes cubic, quartic, rational 1/1, rational 2/1 & outputs valid TikZ tkz-tab', () => {
+  // Cubic y = x^3 - 3x^2 + 2 => roots 0 (CĐ=2), 2 (CT=-2)
+  const cub = analyzeVariationFunction('cubic', { a: 1, b: -3, c: 0, d: 2 });
+  assert.equal(cub.ok, true);
+  assert.equal(cub.nodes.length, 4);
+  assert.equal(cub.nodes[1].label, '0');
+  assert.equal(cub.nodes[1].extremum, 'CĐ');
+  assert.equal(cub.nodes[1].yLabel, '2');
+  assert.equal(cub.nodes[2].label, '2');
+  assert.equal(cub.nodes[2].extremum, 'CT');
+  assert.equal(cub.nodes[2].yLabel, '-2');
+
+  const tikz = generateTikzVariationCode(cub);
+  assert.ok(tikz.includes('\\tkzTabInit'));
+  assert.ok(tikz.includes('\\tkzTabLine'));
+  assert.ok(tikz.includes('\\tkzTabVar'));
+
+  // Rational 1/1: y = (2x - 1)/(x - 1) => vertical asymptote x = 1 (`||`)
+  const r11 = analyzeVariationFunction('rational11', { a: 2, b: -1, c: 1, d: -1 });
+  assert.equal(r11.ok, true);
+  assert.equal(r11.nodes[1].type, 'asymptote');
+  assert.equal(r11.nodes[1].label, '1');
+  assert.equal(r11.nodes[1].yPrimeAt, '||');
+
+  // Rational 2/1: y = (x^2 - 2x + 2)/(x - 1) => roots 0, 2 and asymptote 1
+  const r21 = analyzeVariationFunction('rational21', { a: 1, b: -2, c: 2, p: 1, q: -1 });
+  assert.equal(r21.ok, true);
+  assert.equal(r21.nodes.length, 5);
+  assert.equal(r21.nodes[2].type, 'asymptote');
+});
+
+test('Parametric Lab local extrema detector finds CĐ/CT accurately for x^3 - 3*m*x + 1', () => {
+  const c = compileMathExpression('x^3 - 3*m*x + 1');
+  assert.equal(c.ok, true);
+  // At m = 1: y = x^3 - 3x + 1 => CĐ(-1; 3), CT(1; -1)
+  const ext = findLocalExtrema(c.fn, 1, -4, 4, 300);
+  assert.equal(ext.length, 2);
+  assert.equal(ext[0].type, 'CĐ');
+  assert.ok(Math.abs(ext[0].x + 1) < 0.05 && Math.abs(ext[0].y - 3) < 0.05);
+  assert.equal(ext[1].type, 'CT');
+  assert.ok(Math.abs(ext[1].x - 1) < 0.05 && Math.abs(ext[1].y + 1) < 0.05);
+});
+
+test('Grouped Statistics engine computes Mean, Q1, Q2, Q3, ΔQ, Variance & StdDev accurately (Toán 12 mới)', () => {
+  const stats = computeGroupedStats([
+    { from: 20, to: 25, freq: 5 },
+    { from: 25, to: 30, freq: 12 },
+    { from: 30, to: 35, freq: 18 },
+    { from: 35, to: 40, freq: 10 },
+    { from: 40, to: 45, freq: 5 },
+  ]);
+  assert.equal(stats.ok, true);
+  assert.equal(stats.n, 50);
+  assert.equal(stats.mean, 32.3);
+  // Q1: target 12.5 in [25;30), prevCum=5, freq=12 => 25 + (7.5/12)*5 = 28.125
+  assert.equal(stats.q1, 28.125);
+  // Q2: target 25 in [30;35), prevCum=17, freq=18 => 30 + (8/18)*5 = 32.2222
+  assert.ok(Math.abs(stats.q2 - 32.2222) < 1e-3);
+  // Q3: target 37.5 in [35;40), prevCum=35, freq=10 => 35 + (2.5/10)*5 = 36.25
+  assert.equal(stats.q3, 36.25);
+  assert.equal(stats.iqr, 8.125);
+  assert.ok(stats.variance > 0 && Math.abs(stats.stdDev - Math.sqrt(stats.variance)) < 1e-3);
 });
