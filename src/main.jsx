@@ -108,6 +108,12 @@ export function App() {
   const [demo, setDemo] = useState(!configured);
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(configured);
+  const [booting, setBooting] = useState(true);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setBooting(false), 680);
+    return () => window.clearTimeout(t);
+  }, []);
   const [profile, setProfile] = useState(null);
   const [courses, setCourses] = useState(configured ? [] : demoCourses);
   const [lessons, setLessons] = useState(configured ? [] : demoLessons);
@@ -422,6 +428,10 @@ export function App() {
     : profile?.display_name || 'Tinez learner';
   const userInitial = (userName.trim()[0] || 'T').toUpperCase();
 
+  if (booting || (loading && !showLogin && !session)) {
+    return <MathLoader fullScreen label="Đang khởi tạo không gian toán học…" />;
+  }
+
   if ((!demo || showLogin) && !session)
     return (
       <main className="login">
@@ -600,9 +610,9 @@ export function App() {
         </header>
         <main id="main-content" ref={mainRef} tabIndex={-1} className={`content ${page === 'courses' || page === 'lesson' ? 'course-space' : ''}`} style={themeStyle(activeCourse?.category)}>
           {demo && showDemoBadge && <div className="demo-pill-row"><div className="demo-pill" role="status"><span>Bản minh họa · Dữ liệu mẫu</span><button type="button" className="demo-pill-close" aria-label="Ẩn thông báo bản minh họa" onClick={() => setShowDemoBadge(false)}>×</button></div></div>}
-          <AccessNotice demo={demo} onLogin={goToLogin} />
+          <AccessNotice demo={demo} onLogin={goToLogin} triggerKey={demo ? 'demo' : session?.user?.id || 'auth'} />
           {error && <div role="alert" className="error"><span>{error}</span><button type="button" className="ghost" onClick={() => setError('')}>Đóng</button>{!demo && session && <button type="button" className="ghost" onClick={() => { setError(''); setLoading(true); refresh(); }}>Thử tải lại</button>}</div>}
-          {loading ? <p role="status" className="loading-state">Đang tải dữ liệu…</p> : <div className="page-enter" key={page}>
+          {loading ? <MathLoader label="Đang tải dữ liệu khóa học…" /> : <div className="page-enter" key={page}>
             {page === 'home' && <>
               <section className="hero-bento">
                 <div className="hero-copy">
@@ -625,7 +635,7 @@ export function App() {
             </>}
             {page === 'courses' && <><Section title="Khóa học của tôi" sub="Chọn khóa học để tiếp tục hành trình của bạn." /><CourseView courses={courses} activeCourse={activeCourse} lessons={courseLessons} progress={progress} query={query} onQueryChange={setQuery} onCourseChange={id => { setCourse(id); setQuery(''); }} onOpen={open} formatDate={date} renderStatus={status => <Badge status={status} />} /></>}
             {page === 'exams' && (
-              <Suspense fallback={<p role="status" className="loading-state">Đang tải không gian Luyện đề…</p>}>
+              <Suspense fallback={<MathLoader label="Đang tải không gian Luyện đề…" />}>
                 <ExamHub
                   vaultItems={vaultItems}
                   courses={courses}
@@ -649,7 +659,7 @@ export function App() {
               </Suspense>
             )}
             {page === 'tools' && (
-              <Suspense fallback={<p role="status" className="loading-state">Đang tải Trung tâm Công cụ Toán…</p>}>
+              <Suspense fallback={<MathLoader label="Đang tải Trung tâm Công cụ Toán…" />}>
                 <MathToolsHub
                   activeTool={activeTool}
                   onSelectTool={setActiveTool}
@@ -664,7 +674,7 @@ export function App() {
               </Suspense>
             )}
             {page === 'vault' && (
-              <Suspense fallback={<p role="status" className="loading-state">Đang tải Sổ tay lỗi sai…</p>}>
+              <Suspense fallback={<MathLoader label="Đang tải Sổ tay lỗi sai…" />}>
                 <MistakeVault
                   items={vaultItems}
                   onAddFormula={(payload) => {
@@ -705,7 +715,7 @@ export function App() {
               <button className="ghost" onClick={() => demo ? goToLogin() : run(signOut)}>{demo ? 'Đăng nhập tài khoản thật' : 'Đăng xuất'}</button>
               {!demo && <PasswordForm run={run} />}
             </section>}
-            {page === 'admin' && profile?.role === 'admin' && <Suspense fallback={<p role="status">Đang tải trang quản trị…</p>}><Admin courses={courses} lessons={lessons} refresh={refresh} run={run} /></Suspense>}
+            {page === 'admin' && profile?.role === 'admin' && <Suspense fallback={<MathLoader label="Đang tải Bảng điều khiển Quản trị…" />}><Admin courses={courses} lessons={lessons} refresh={refresh} run={run} /></Suspense>}
           </div>}
           <SiteFooter
             showCta={page === 'home'}
@@ -728,12 +738,136 @@ export function App() {
   );
 }
 
-function AccessNotice({ demo, onLogin }) {
-  return <aside className="access-notice" aria-label="Lưu ý truy cập bài học">
-    <span className="access-icon" aria-hidden="true"><NavIcon id="account" /></span>
-    <div><strong>{demo ? 'Cần đăng nhập để xem bài học thật' : 'Bài đã cập nhật nhưng bạn chưa xem được?'}</strong><p>{demo ? 'Bạn đang xem dữ liệu mẫu. Đăng nhập bằng tài khoản được cấp quyền khóa học để xem bài giảng và tài liệu.' : 'Hãy kiểm tra đúng tài khoản và quyền khóa học. Nếu vẫn chưa mở được bài, liên hệ thầy; với video, thử nút “Mở video ở nguồn”.'}</p></div>
-    {demo && <button type="button" className="access-login" onClick={onLogin}>Đăng nhập <span aria-hidden="true">→</span></button>}
-  </aside>;
+function MathLoader({ fullScreen = false, label = 'Đang tải dữ liệu…' }) {
+  return (
+    <div
+      className={`tinez-loader ${fullScreen ? 'is-fullscreen' : 'is-inline'}`}
+      role="status"
+      aria-live="polite"
+    >
+      {fullScreen && <div className="tinez-loader-grid" aria-hidden="true" />}
+      <div className="tinez-loader-stage">
+        <div className="tinez-loader-orbit-wrap" aria-hidden="true">
+          <svg className="tinez-loader-svg" viewBox="0 0 120 120" fill="none">
+            <circle
+              className="loader-ring-outer"
+              cx="60"
+              cy="60"
+              r="50"
+              stroke="rgba(37, 99, 235, 0.16)"
+              strokeWidth="1.5"
+              strokeDasharray="5 6"
+            />
+            <circle
+              className="loader-ring-arc"
+              cx="60"
+              cy="60"
+              r="42"
+              stroke="url(#tinezLoaderGrad)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray="76 190"
+            />
+            <path
+              className="loader-sine-wave"
+              d="M 30 62 C 40 42, 50 42, 60 60 C 70 78, 80 78, 90 58"
+              stroke="#2563EB"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+            <defs>
+              <linearGradient id="tinezLoaderGrad" x1="18" y1="18" x2="102" y2="102" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#60A5FA" />
+                <stop offset="50%" stopColor="#2563EB" />
+                <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.15" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div className="tinez-loader-core">Σ</div>
+        </div>
+
+        <div className="tinez-loader-copy">
+          <div className="tinez-loader-brand">
+            Tinez<span>MathSpace</span>
+          </div>
+          <p className="tinez-loader-sub mono-num">{label}</p>
+          <div className="tinez-loader-bar" aria-hidden="true">
+            <span />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AccessNotice({ demo, onLogin, triggerKey }) {
+  const [visible, setVisible] = useState(true);
+  const [closing, setClosing] = useState(false);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    setVisible(true);
+    setClosing(false);
+  }, [triggerKey]);
+
+  useEffect(() => {
+    if (!visible || closing || paused) return;
+    const t = window.setTimeout(() => {
+      setClosing(true);
+    }, 6000);
+    return () => window.clearTimeout(t);
+  }, [visible, closing, paused, triggerKey]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const t = window.setTimeout(() => setVisible(false), 260);
+    return () => window.clearTimeout(t);
+  }, [closing]);
+
+  if (!visible) return null;
+
+  return (
+    <aside
+      className={`access-toast ${closing ? 'is-closing' : ''} ${paused ? 'is-paused' : ''}`}
+      role="status"
+      aria-live="polite"
+      aria-label="Lưu ý truy cập bài học"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="access-toast-main">
+        <span className="access-toast-icon" aria-hidden="true">
+          <NavIcon id="account" />
+        </span>
+        <div className="access-toast-body">
+          <strong>
+            {demo ? 'Cần đăng nhập để xem bài học thật' : 'Bài đã cập nhật nhưng bạn chưa xem được?'}
+          </strong>
+          <p>
+            {demo
+              ? 'Bạn đang xem dữ liệu mẫu. Đăng nhập tài khoản được cấp để mở bài giảng & đề thi.'
+              : 'Kiểm tra đúng tài khoản & quyền khóa học. Với video, thử nút “Mở video ở nguồn” hoặc liên hệ thầy.'}
+          </p>
+          {demo && (
+            <button type="button" className="access-toast-action" onClick={onLogin}>
+              Đăng nhập ngay →
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          className="access-toast-close"
+          aria-label="Đóng thông báo"
+          onClick={() => setClosing(true)}
+        >
+          ×
+        </button>
+      </div>
+      <div className="access-toast-timer" aria-hidden="true">
+        <span />
+      </div>
+    </aside>
+  );
 }
 
 function PasswordForm({ run }) {
