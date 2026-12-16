@@ -5,6 +5,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api, db, check } from './client';
 import { categoryLabels, categories } from '../shared/catalog.mjs';
 import { effectiveLesson, kinds } from '../shared/content.mjs';
+import {
+  addScheduleEvent,
+  deleteScheduleEvent,
+  loadScheduleEvents,
+  mergeScheduleItems,
+  SCHEDULE_KINDS,
+} from './scheduleStorage';
 import './admin.css';
 
 const emptyLesson = {
@@ -66,6 +73,16 @@ export function Admin({ courses, lessons, refresh, run }) {
   const [lessonSearch, setLessonSearch] = useState('');
   const [lessonCourseFilter, setLessonCourseFilter] = useState('all');
   const [lessonView, setLessonView] = useState('table'); // 'table' | 'board'
+  const [customSchedules, setCustomSchedules] = useState(() => loadScheduleEvents());
+  const [scheduleForm, setScheduleForm] = useState({
+    title: '',
+    courseId: '',
+    kind: 'live',
+    scheduledAt: '',
+    dueAt: '',
+    durationMin: 90,
+    note: '',
+  });
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState('all'); // 'all' | 'active' | 'locked'
   const [logSearch, setLogSearch] = useState('');
@@ -180,6 +197,70 @@ export function Admin({ courses, lessons, refresh, run }) {
     });
   }, [logs, users, logSearch]);
 
+  const mergedSchedules = useMemo(
+    () => mergeScheduleItems(customSchedules, lessons.map(effectiveLesson), courses),
+    [customSchedules, lessons, courses]
+  );
+
+  function handleAddSchedule(e) {
+    e.preventDefault();
+    if (!scheduleForm.title.trim() || !scheduleForm.scheduledAt) {
+      setMessage('Vui lòng nhập tên lịch học và thời gian bắt đầu.');
+      return;
+    }
+    const courseObj = courses.find((c) => c.id === scheduleForm.courseId);
+    const { list } = addScheduleEvent({
+      title: scheduleForm.title,
+      courseId: scheduleForm.courseId,
+      courseTitle: courseObj?.title || 'Toàn hệ thống',
+      kind: scheduleForm.kind,
+      scheduledAt: new Date(scheduleForm.scheduledAt).toISOString(),
+      dueAt: scheduleForm.dueAt ? new Date(scheduleForm.dueAt).toISOString() : '',
+      durationMin: Number(scheduleForm.durationMin) || 90,
+      note: scheduleForm.note,
+    });
+    setCustomSchedules(list);
+    setScheduleForm({
+      title: '',
+      courseId: scheduleForm.courseId,
+      kind: scheduleForm.kind,
+      scheduledAt: '',
+      dueAt: '',
+      durationMin: 90,
+      note: '',
+    });
+    setMessage('Đã thêm lịch học mới.');
+  }
+
+  async function handleDeleteSchedule(item) {
+    if (item.source === 'custom') {
+      setCustomSchedules(deleteScheduleEvent(item.id));
+      setMessage('Đã xóa lịch học.');
+      return;
+    }
+    if (item.source === 'lesson' && item.lessonId) {
+      if (!db) {
+        setMessage('Lịch gắn từ bài học mẫu không thể sửa khi chưa kết nối database.');
+        return;
+      }
+      const nextContent = {
+        ...(item.lesson?.content || {}),
+        scheduled_at: '',
+        due_at: '',
+      };
+      await run(async () => {
+        check(
+          await db
+            .from('lessons')
+            .update({ content: nextContent })
+            .eq('id', item.lessonId)
+        );
+        await refresh();
+        setMessage('Đã gỡ lịch học khỏi buổi học.');
+      });
+    }
+  }
+
   // Donut Ring math
   const ringTotal = Math.max(1, stats.totalLessons);
   const readyPct = Math.round((stats.readyCount / ringTotal) * 100);
@@ -226,6 +307,7 @@ export function Admin({ courses, lessons, refresh, run }) {
         {[
           ['overview', 'Tổng quan'],
           ['lessons', `Buổi học (${lessons.length})`],
+          ['schedule', `Lịch học (${mergedSchedules.length})`],
           ['courses', `Khóa học (${courses.length})`],
           ['users', `Học sinh (${users.length})`],
           ['logs', 'Nhật ký'],
@@ -718,6 +800,146 @@ export function Admin({ courses, lessons, refresh, run }) {
                 </article>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {/* ==================== TAB: SCHEDULE MANAGER ==================== */}
+      {tab === 'schedule' && (
+        <section className="adm-panel">
+          <div className="adm-panel-head">
+            <div>
+              <strong>Quản lý Lịch học &amp; Hạn bài tập</strong>
+              <small>Thêm hoặc xóa lịch học Live, lịch thi thử và hạn bài tập hiển thị ở tab Lịch học.</small>
+            </div>
+            <span className="mini-chip mono-num">{mergedSchedules.length} lịch</span>
+          </div>
+
+          <form className="adm-schedule-form" onSubmit={handleAddSchedule}>
+            <div className="adm-schedule-grid">
+              <Field
+                label="Tên buổi học / Sự kiện *"
+                placeholder="VD: Live Chữa Đề Hàm Số — Ca 19h30"
+                value={scheduleForm.title}
+                onChange={(e) => setScheduleForm({ ...scheduleForm, title: e.target.value })}
+              />
+              <label className="studio-field">
+                <span>Khóa học</span>
+                <select
+                  value={scheduleForm.courseId}
+                  onChange={(e) => setScheduleForm({ ...scheduleForm, courseId: e.target.value })}
+                >
+                  <option value="">Toàn hệ thống</option>
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="studio-field">
+                <span>Phân loại</span>
+                <select
+                  value={scheduleForm.kind}
+                  onChange={(e) => setScheduleForm({ ...scheduleForm, kind: e.target.value })}
+                >
+                  <option value="live">Buổi học Live</option>
+                  <option value="exam">Thi thử / Đề</option>
+                  <option value="homework">Hạn bài tập</option>
+                  <option value="review">Ôn tập</option>
+                </select>
+              </label>
+              <Field
+                label="Thời gian bắt đầu *"
+                type="datetime-local"
+                value={scheduleForm.scheduledAt}
+                onChange={(e) => setScheduleForm({ ...scheduleForm, scheduledAt: e.target.value })}
+              />
+              <Field
+                label="Thời lượng (phút)"
+                type="number"
+                min="15"
+                step="15"
+                value={scheduleForm.durationMin}
+                onChange={(e) => setScheduleForm({ ...scheduleForm, durationMin: e.target.value })}
+              />
+              <Field
+                label="Ghi chú / Link phòng học"
+                placeholder="VD: Zoom ID 812... hoặc Chuẩn bị trước đề số 3"
+                value={scheduleForm.note}
+                onChange={(e) => setScheduleForm({ ...scheduleForm, note: e.target.value })}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+              <button type="submit" className="cta-primary btn-sm">
+                + Thêm vào lịch học
+              </button>
+            </div>
+          </form>
+
+          <div className="adm-table-wrap" style={{ marginTop: '16px' }}>
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Sự kiện</th>
+                  <th>Khóa học</th>
+                  <th>Phân loại</th>
+                  <th className="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mergedSchedules.map((item) => {
+                  const meta = SCHEDULE_KINDS[item.kind] || SCHEDULE_KINDS.lesson;
+                  return (
+                    <tr key={item.id}>
+                      <td className="mono-num">
+                        {item.scheduledAt
+                          ? new Date(item.scheduledAt).toLocaleString('vi-VN', {
+                              timeZone: 'Asia/Ho_Chi_Minh',
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            })
+                          : '—'}
+                      </td>
+                      <td>
+                        <strong>{item.title}</strong>
+                        {item.note && (
+                          <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '2px' }}>
+                            {item.note}
+                          </div>
+                        )}
+                      </td>
+                      <td>{item.courseTitle}</td>
+                      <td>
+                        <span
+                          className="sch-kind-pill"
+                          style={{ color: meta.color, background: meta.bg }}
+                        >
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td className="text-right">
+                        <button
+                          type="button"
+                          className="btn-danger-ghost"
+                          onClick={() => handleDeleteSchedule(item)}
+                        >
+                          Xóa
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!mergedSchedules.length && (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', color: '#64748B', padding: '24px' }}>
+                      Chưa có lịch học nào. Hãy thêm lịch ở biểu mẫu phía trên.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </section>
       )}

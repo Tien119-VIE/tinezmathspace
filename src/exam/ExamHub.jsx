@@ -1,18 +1,23 @@
-// Exam Hub — Coordinates Exam Library, Teacher Exam Studio, Student Exam Room, and Results
-import React, { useMemo, useState } from 'react';
+// Exam Hub — Coordinates Exam Library, Teacher Exam Studio (Create & Edit on Supabase), Student Exam Room, and Results
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   PRESETS,
   computeExamMaxScore,
   gradeExam,
 } from '../../shared/examEngine.mjs';
 import { categoryLabels, starterCourses } from '../../shared/catalog.mjs';
+import { configured } from '../client';
 import {
+  deleteExamFromCloud,
   deleteExamRecord,
+  fetchAttemptsFromCloud,
+  fetchExamsFromCloud,
   loadAttempts,
   loadExams,
   resetDemoExams,
-  saveAttemptRecord,
+  saveAttemptToCloud,
   saveExamRecord,
+  saveExamToCloud,
 } from './storage';
 import { ExamStudio } from './ExamStudio';
 import { ExamRoom } from './ExamRoom';
@@ -21,6 +26,8 @@ import { ExamResult } from './ExamResult';
 export function ExamHub({
   vaultItems,
   courses = [],
+  userId = null,
+  isDemo = true,
   canCreateExam = false,
   canTakeExam = false,
   onRequireLogin,
@@ -28,14 +35,58 @@ export function ExamHub({
   onSaveAllWrongToVault,
   onOpenVault,
 }) {
-  const [exams, setExams] = useState(() => loadExams());
-  const [attempts, setAttempts] = useState(() => loadAttempts());
+  const useCloud = configured && !isDemo && canTakeExam;
+  const [exams, setExams] = useState(() => (useCloud ? [] : loadExams()));
+  const [attempts, setAttempts] = useState(() => (useCloud ? [] : loadAttempts()));
+  const [loadingCloud, setLoadingCloud] = useState(useCloud);
+  const [cloudNotice, setCloudNotice] = useState('');
+  const [storageSource, setStorageSource] = useState(useCloud ? 'supabase' : 'local');
   const [mode, setMode] = useState('list'); // 'list' | 'studio' | 'room' | 'result'
   const [activeExamId, setActiveExamId] = useState(null);
+  const [editingExam, setEditingExam] = useState(null);
   const [activeAttempt, setActiveAttempt] = useState(null);
   const [presetFilter, setPresetFilter] = useState('all'); // 'all' | 'thptqg' | 'vact'
   const [courseFilter, setCourseFilter] = useState('all');
   const [toast, setToast] = useState('');
+
+  const syncFromCloud = useCallback(async () => {
+    if (!useCloud) {
+      setExams(loadExams());
+      setAttempts(loadAttempts());
+      setStorageSource('local');
+      setCloudNotice('');
+      setLoadingCloud(false);
+      return;
+    }
+    setLoadingCloud(true);
+    const [examRes, attRes] = await Promise.all([
+      fetchExamsFromCloud(),
+      fetchAttemptsFromCloud(userId),
+    ]);
+    if (examRes.ok) {
+      setExams(examRes.exams);
+      setStorageSource('supabase');
+      setCloudNotice('');
+    } else {
+      setExams(examRes.exams || []);
+      setStorageSource('local');
+      setCloudNotice(
+        examRes.missingTable
+          ? 'Bảng public.exams chưa có trên Supabase. Hãy chạy file supabase/migrate-v1.2-exams.sql trong SQL Editor để kích hoạt lưu trữ đám mây.'
+          : `Không thể đọc bảng exams từ Supabase (${examRes.error}). Đang tạm hiển thị dữ liệu cục bộ.`
+      );
+    }
+    if (attRes.ok) {
+      setAttempts(attRes.attempts);
+    } else {
+      setAttempts(attRes.attempts || []);
+    }
+    setLoadingCloud(false);
+  }, [useCloud, userId]);
+
+  useEffect(() => {
+    syncFromCloud();
+  }, [syncFromCloud]);
 
   // Merge catalog courses + live courses so admin can assign & students can filter by any known course
   const catalogCourses = useMemo(() => {
@@ -76,18 +127,37 @@ export function ExamHub({
     });
   }, [exams, presetFilter, courseFilter]);
 
-  function handlePublishExam(examPayload) {
-    const res = saveExamRecord(examPayload);
+  async function handlePublishExam(examPayload) {
+    const isUpdate = Boolean(editingExam?.id && !editingExam?.isDemo && examPayload.id === editingExam.id);
+    const res = useCloud
+      ? await saveExamToCloud(examPayload)
+      : saveExamRecord(examPayload);
+
     if (!res.ok) return res;
-    setExams(res.exams);
-    setActiveExamId(res.exam.id);
+
+    const saved = res.exam;
+    setExams((prev) => {
+      const idx = prev.findIndex((x) => x.id === saved.id);
+      return idx >= 0 ? prev.map((x, i) => (i === idx ? saved : x)) : [saved, ...prev];
+    });
+    setActiveExamId(saved.id);
+    setEditingExam(null);
     setMode('list');
+    const targetLabel = res.source === 'supabase' ? 'Supabase' : 'bộ nhớ trình duyệt';
     setToast(
       res.warning
-        ? `Đã xuất bản "${res.exam.title}". ${res.warning}`
-        : `Đã xuất bản đề thi "${res.exam.title}" vào khóa ${courseLabelFor(res.exam.course_id)}!`
+        ? `Đã lưu "${saved.title}". ${res.warning}`
+        : isUpdate
+          ? `Đã cập nhật đề thi "${saved.title}" trên ${targetLabel}!`
+          : `Đã lưu đề mới "${saved.title}" (${courseLabelFor(saved.course_id)}) lên ${targetLabel}!`
     );
     return res;
+  }
+
+  function handleEditExam(exam) {
+    setToast('');
+    setEditingExam(exam);
+    setMode('studio');
   }
 
   function handleStartExam(exam) {
@@ -108,26 +178,47 @@ export function ExamHub({
     setToast('');
   }
 
-  function handleSubmitExam({ answers, flaggedIds, elapsedSeconds }) {
+  async function handleSubmitExam({ answers, flaggedIds, elapsedSeconds }) {
     if (!activeExam) return;
     const grading = gradeExam(activeExam, answers);
-    const { attempt, attempts: nextAttempts } = saveAttemptRecord({
-      exam_id: activeExam.id,
-      exam_title: activeExam.title,
-      preset: activeExam.preset,
-      answers,
-      flagged_ids: flaggedIds,
-      elapsedSeconds,
-      grading,
-    });
-    setAttempts(nextAttempts);
-    setActiveAttempt(attempt);
+    const res = await saveAttemptToCloud(
+      {
+        exam_id: activeExam.id,
+        exam_title: activeExam.title,
+        preset: activeExam.preset,
+        isDemoExam: Boolean(activeExam.isDemo),
+        answers,
+        flagged_ids: flaggedIds,
+        elapsedSeconds,
+        grading,
+      },
+      userId
+    );
+    const savedAttempt = res.attempt;
+    if (res.attempts) {
+      setAttempts(res.attempts);
+    } else if (savedAttempt) {
+      setAttempts((prev) => [savedAttempt, ...prev].slice(0, 40));
+    }
+    setActiveAttempt(savedAttempt);
     setMode('result');
   }
 
-  function handleDeleteExam(examId) {
-    const next = deleteExamRecord(examId);
+  async function handleDeleteExam(exam) {
+    if (!confirm(`Xóa đề thi "${exam.title}"? Thao tác này sẽ gỡ đề khỏi danh sách.`)) return;
+    if (useCloud && !exam.isDemo) {
+      const res = await deleteExamFromCloud(exam.id);
+      if (!res.ok) {
+        setToast(res.error || 'Không thể xóa đề thi trên Supabase.');
+        return;
+      }
+      setExams((prev) => prev.filter((x) => x.id !== exam.id));
+      setToast(`Đã xóa đề thi "${exam.title}" khỏi Supabase.`);
+      return;
+    }
+    const next = deleteExamRecord(exam.id);
     setExams(next);
+    setToast(`Đã xóa đề thi "${exam.title}".`);
   }
 
   function handleRestoreDemo() {
@@ -139,9 +230,14 @@ export function ExamHub({
   if (mode === 'studio' && canCreateExam) {
     return (
       <ExamStudio
+        key={editingExam?.id || 'new-exam'}
+        initialExam={editingExam}
         courses={catalogCourses}
         onPublish={handlePublishExam}
-        onCancel={() => setMode('list')}
+        onCancel={() => {
+          setEditingExam(null);
+          setMode('list');
+        }}
       />
     );
   }
@@ -188,10 +284,11 @@ export function ExamHub({
                 className="cta-primary"
                 onClick={() => {
                   setToast('');
+                  setEditingExam(null);
                   setMode('studio');
                 }}
               >
-                <span>+ Mở Teacher Exam Studio (PDF &amp; .txt)</span>
+                <span>+ Mở Teacher Exam Studio</span>
                 <span className="cta-arrow" aria-hidden="true">→</span>
               </button>
             )}
@@ -220,7 +317,7 @@ export function ExamHub({
           <div className="hub-stat-tile">
             <span>Lượt đã nộp</span>
             <strong className="mono-num">{String(attempts.length).padStart(2, '0')}</strong>
-            <small>Lưu cục bộ (localStorage)</small>
+            <small>{storageSource === 'supabase' ? 'Đồng bộ Supabase' : 'Lưu cục bộ (localStorage)'}</small>
           </div>
           <div className="hub-stat-tile accent">
             <span>Thẻ Mistake Vault</span>
@@ -229,6 +326,15 @@ export function ExamHub({
           </div>
         </div>
       </section>
+
+      {cloudNotice && (
+        <div className="studio-info-pill warn-pill" role="status">
+          <span>{cloudNotice}</span>
+          <button type="button" className="ribbon-btn" onClick={syncFromCloud}>
+            Thử lại
+          </button>
+        </div>
+      )}
 
       {toast && (
         <div className="studio-info-pill success-pill" role="status">
@@ -264,9 +370,18 @@ export function ExamHub({
             ĐGNL ĐHQG TP.HCM (V-ACT)
           </button>
         </div>
-        <button type="button" className="link-inline-btn" onClick={handleRestoreDemo}>
-          Khôi phục đề mẫu Demo
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {useCloud && (
+            <button type="button" className="link-inline-btn" onClick={syncFromCloud} disabled={loadingCloud}>
+              {loadingCloud ? 'Đang tải từ Supabase…' : '↻ Tải lại từ Supabase'}
+            </button>
+          )}
+          {!useCloud && (
+            <button type="button" className="link-inline-btn" onClick={handleRestoreDemo}>
+              Khôi phục đề mẫu Demo
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="vault-pill-group" role="group" aria-label="Lọc đề theo lớp và khóa học">
@@ -292,6 +407,16 @@ export function ExamHub({
 
       {/* Exam Cards Grid */}
       <section className="exam-cards-grid" aria-label="Thư viện đề luyện tập">
+        {loadingCloud && !visibleExams.length && (
+          <div className="empty">Đang tải danh sách đề thi từ Supabase…</div>
+        )}
+        {!loadingCloud && !visibleExams.length && (
+          <div className="empty">
+            {canCreateExam
+              ? 'Chưa có đề thi nào trong mục này. Bấm "+ Mở Teacher Exam Studio" để tạo và lưu đề đầu tiên lên Supabase.'
+              : 'Chưa có đề thi nào thuộc khóa học của bạn.'}
+          </div>
+        )}
         {visibleExams.map((exam) => {
           const presetDef = PRESETS[exam.preset] || PRESETS.thptqg;
           const maxScore = computeExamMaxScore(exam);
@@ -314,17 +439,30 @@ export function ExamHub({
                     {presetDef.shortLabel}
                   </span>
                   <span className="pill-emerald">{courseBadgeLabel}</span>
+                  {exam.storageSource === 'supabase' && <span className="pill-soft">Supabase</span>}
                   {exam.isDemo && <span className="pill-soft">Đề mẫu Demo</span>}
                   {canTakeExam && !allowed && <span className="q-lock-pill">🔒 Chưa cấp khóa</span>}
                 </div>
-                {!exam.isDemo && (
-                  <button
-                    type="button"
-                    className="btn-danger-ghost"
-                    onClick={() => handleDeleteExam(exam.id)}
-                  >
-                    Xóa
-                  </button>
+                {canCreateExam && (
+                  <div className="exam-card-admin-btns">
+                    <button
+                      type="button"
+                      className="ribbon-btn"
+                      onClick={() => handleEditExam(exam)}
+                      title={exam.isDemo ? 'Mở đề mẫu vào Studio để chỉnh sửa & lưu thành đề mới' : 'Chỉnh sửa đề thi này trong Studio'}
+                    >
+                      ✎ {exam.isDemo ? 'Nhân bản & Sửa' : 'Chỉnh sửa'}
+                    </button>
+                    {!exam.isDemo && (
+                      <button
+                        type="button"
+                        className="btn-danger-ghost"
+                        onClick={() => handleDeleteExam(exam)}
+                      >
+                        Xóa
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 

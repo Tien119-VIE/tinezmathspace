@@ -63,23 +63,36 @@ function buildTxtFromQuestions(questions, preset = 'thptqg') {
 
 export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = starterCourses }) {
   const courseList = courses?.length ? courses : starterCourses;
-  const [sourceMode, setSourceMode] = useState('latex'); // 'latex' | 'pdf'
+  const isEditing = Boolean(initialExam?.id && !initialExam?.isDemo);
+  const initPreset = initialExam?.preset || 'thptqg';
+  const initSourceMode =
+    initialExam?.sourceMode || (initialExam?.pdfPages?.length ? 'pdf' : 'latex');
+
+  const [sourceMode, setSourceMode] = useState(initSourceMode); // 'latex' | 'pdf'
   const [step, setStep] = useState(1); // 1: Soạn & Xáo đề, 2: Thang điểm, 3: Kiểm duyệt
   const [title, setTitle] = useState(initialExam?.title || 'Đề thi thử Toán THPTQG 2025');
   const [subtitle] = useState(initialExam?.subtitle || 'Chuẩn hóa từ Canonical Simplified LaTeX');
-  const [preset, setPreset] = useState(initialExam?.preset || 'thptqg');
+  const [preset, setPreset] = useState(initPreset);
   const [courseId, setCourseId] = useState(
-    initialExam?.course_id || (initialExam?.preset === 'vact' ? 'v-act' : 'luyen-de-thptqg')
+    initialExam?.course_id || (initPreset === 'vact' ? 'v-act' : 'luyen-de-thptqg')
   );
   const [durationMinutes, setDurationMinutes] = useState(
-    initialExam?.durationMinutes || PRESETS[initialExam?.preset || 'thptqg'].defaultDurationMin
+    initialExam?.durationMinutes || PRESETS[initPreset].defaultDurationMin
   );
   const [scoring, setScoring] = useState(
-    initialExam?.scoring || defaultScoringConfig(initialExam?.preset || 'thptqg')
+    initialExam?.scoring || defaultScoringConfig(initPreset)
   );
 
   // ---------- LATEX CANONICAL STATE ----------
-  const [rawLatex, setRawLatex] = useState(() => getSampleLatex('thptqg'));
+  const [rawLatex, setRawLatex] = useState(() => {
+    if (initialExam?.rawLatex && initialExam.rawLatex.trim()) {
+      return initialExam.rawLatex;
+    }
+    if (initialExam?.questions?.length) {
+      return exportCanonicalLatex(initialExam, { includeSolutions: true });
+    }
+    return getSampleLatex(initPreset);
+  });
   const [showCanonicalCode, setShowCanonicalCode] = useState(false);
   const [examCode, setExamCode] = useState('');
   const [generatedCodes, setGeneratedCodes] = useState(['101', '102', '103']);
@@ -93,7 +106,22 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = 
   const [activePageIdx, setActivePageIdx] = useState(0);
   const [pdfViewMode, setPdfViewMode] = useState('crop');
   const [cropTool, setCropTool] = useState('select');
-  const [cropBoxes, setCropBoxes] = useState([]);
+  const [cropBoxes, setCropBoxes] = useState(() => {
+    if (initSourceMode === 'pdf' && Array.isArray(initialExam?.questions) && initialExam.questions.length) {
+      return initialExam.questions.map((q, idx) => ({
+        id: q.id || makeId('box'),
+        pageIndex: 0,
+        number: q.number ?? idx + 1,
+        sectionKey: q.sectionKey || PRESETS[initPreset].sections[0].key,
+        type: q.type || 'mcq',
+        topic: q.topic || 'Tổng hợp',
+        cropImage: q.cropImage || null,
+        promptText: q.promptText || '',
+        rect: { x: 0.05, y: 0.05, w: 0.9, h: 0.16 },
+      }));
+    }
+    return [];
+  });
   const [selectedBoxId, setSelectedBoxId] = useState(null);
   const [mergeSelectedIds, setMergeSelectedIds] = useState([]);
   const [draftDrawRect, setDraftDrawRect] = useState(null);
@@ -104,9 +132,15 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = 
   const [dragOver, setDragOver] = useState(false);
 
   // ---------- .TXT ANSWER OVERRIDE STATE ----------
-  const [answerText, setAnswerText] = useState('');
+  const [answerText, setAnswerText] = useState(() => {
+    if (initSourceMode === 'pdf' && initialExam?.questions?.length) {
+      return buildTxtFromQuestions(initialExam.questions, initPreset);
+    }
+    return '';
+  });
   const [manualEdits, setManualEdits] = useState({});
   const [publishStatus, setPublishStatus] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const overlayRef = useRef(null);
   const dragStateRef = useRef(null);
@@ -467,53 +501,79 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = 
     downloadTextFile(`dap-an${suffix}.txt`, txt);
   }
 
-  function handlePublish() {
-    if (!canPublish) return;
-    const questions = activeQuestionsForPublish.map((row) => ({
-      id: makeId('q'),
-      number: row.number,
-      sectionKey: row.sectionKey,
-      type: row.type,
-      topic: row.topic || 'Tổng hợp',
-      answer: row.answer,
-      lockedGroup: row.lockedGroup || null,
-      promptText: row.promptText || `Câu ${row.number}`,
-      choices: row.choices || undefined,
-      subItems: row.subItems || undefined,
-      cropImage: row.cropImage || null,
-      explanation: row.explanation || '',
-    }));
+  async function handlePublish() {
+    if (!canPublish || saving) return;
+    setPublishStatus('');
+    setSaving(true);
+    try {
+      const questions = activeQuestionsForPublish.map((row) => ({
+        id: row.id || makeId('q'),
+        number: row.number,
+        sectionKey: row.sectionKey,
+        type: row.type,
+        topic: row.topic || 'Tổng hợp',
+        answer: row.answer,
+        lockedGroup: row.lockedGroup || null,
+        promptText: row.promptText || `Câu ${row.number}`,
+        choices: row.choices || undefined,
+        subItems: row.subItems || undefined,
+        cropImage: row.cropImage || null,
+        explanation: row.explanation || '',
+      }));
 
-    const fullTitle =
-      sourceMode === 'latex' && examCode.trim()
-        ? `${title.trim()} — Mã đề ${examCode.trim()}`
-        : title.trim();
+      const fullTitle =
+        sourceMode === 'latex' && examCode.trim()
+          ? `${title.trim()} — Mã đề ${examCode.trim()}`
+          : title.trim();
 
-    const examPayload = {
-      id: initialExam?.id || makeId('exam'),
-      title: fullTitle,
-      subtitle:
-        subtitle.trim() ||
-        `${presetDef.shortLabel} · ${questions.length} câu · ${durationMinutes} phút`,
-      preset,
-      course_id: courseId || 'luyen-de-thptqg',
-      durationMinutes: Math.max(5, Number(durationMinutes) || 90),
-      isDemo: false,
-      scoring,
-      questions,
-      pdfPages:
-        sourceMode === 'pdf'
-          ? pdfPages.map((p) => ({
-              pageIndex: p.pageIndex,
-              dataUrl: p.dataUrl,
-              width: p.width,
-              height: p.height,
-            }))
-          : [],
-    };
+      const canonicalSource =
+        sourceMode === 'latex'
+          ? exportCanonicalLatex(
+              {
+                title: fullTitle,
+                preset,
+                durationMinutes: Math.max(5, Number(durationMinutes) || 90),
+                questions: activeLatexQuestions,
+              },
+              { includeSolutions: true, examCode: examCode.trim() }
+            )
+          : '';
 
-    const res = onPublish(examPayload);
-    if (res && !res.ok) setPublishStatus(res.error || 'Không thể lưu đề thi.');
+      const examPayload = {
+        id: isEditing ? initialExam.id : makeId('exam'),
+        title: fullTitle,
+        subtitle:
+          subtitle.trim() ||
+          `${presetDef.shortLabel} · ${questions.length} câu · ${durationMinutes} phút`,
+        preset,
+        course_id: courseId || 'luyen-de-thptqg',
+        durationMinutes: Math.max(5, Number(durationMinutes) || 90),
+        isDemo: false,
+        published: true,
+        sourceMode,
+        rawLatex: sourceMode === 'latex' ? canonicalSource || rawLatex : '',
+        scoring,
+        questions,
+        pdfPages:
+          sourceMode === 'pdf'
+            ? pdfPages.map((p) => ({
+                pageIndex: p.pageIndex,
+                dataUrl: p.dataUrl,
+                width: p.width,
+                height: p.height,
+              }))
+            : [],
+      };
+
+      const res = await onPublish(examPayload);
+      if (res && !res.ok) {
+        setPublishStatus(res.error || 'Không thể lưu đề thi.');
+      }
+    } catch (err) {
+      setPublishStatus(err?.message || 'Lỗi không xác định khi lưu đề thi.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   const pageBoxes = cropBoxes.filter((b) => b.pageIndex === activePageIdx);
@@ -547,6 +607,7 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = 
               aria-label="Tên đề thi"
             />
             <div className="studio-inline-meta">
+              {isEditing && <span className="pill-violet">Đang chỉnh sửa</span>}
               <span className="pill-blue">{presetDef.shortLabel}</span>
               <select
                 className="meta-course-select"
@@ -605,12 +666,30 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = 
         <button
           type="button"
           className="cta-primary btn-sm studio-publish-cta"
-          disabled={!canPublish}
+          disabled={!canPublish || saving}
           onClick={handlePublish}
         >
-          Xuất bản ({activeQuestionsForPublish.length} câu) →
+          {saving
+            ? 'Đang lưu…'
+            : isEditing
+              ? `Lưu thay đổi (${activeQuestionsForPublish.length} câu) →`
+              : `Xuất bản (${activeQuestionsForPublish.length} câu) →`}
         </button>
       </header>
+
+      {publishStatus && (
+        <div className="studio-info-pill warn-pill" role="alert">
+          <span>{publishStatus}</span>
+          <button
+            type="button"
+            className="demo-pill-close"
+            onClick={() => setPublishStatus('')}
+            aria-label="Đóng thông báo lỗi"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* STEP 1: WORKSPACE (CANONICAL LATEX OR PDF) */}
       {step === 1 && (
@@ -1361,8 +1440,8 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = 
                 <span className="mono-num">
                   Tổng: <strong>{activeLatexQuestions.length}</strong> câu · <strong>{liveMaxScore}đ</strong>
                 </span>
-                <button type="button" className="cta-primary" disabled={!canPublish} onClick={handlePublish}>
-                  Xuất bản đề thi vào Phòng thi →
+                <button type="button" className="cta-primary" disabled={!canPublish || saving} onClick={handlePublish}>
+                  {saving ? 'Đang lưu đề…' : isEditing ? 'Lưu thay đổi đề thi →' : 'Xuất bản đề thi vào Phòng thi →'}
                 </button>
               </div>
             </>
@@ -1464,8 +1543,8 @@ export function ExamStudio({ onPublish, onCancel, initialExam = null, courses = 
 
                   <div className="publish-footer">
                     <span className="mono-num">Tổng: {pdfPreviewRows.length} câu · {liveMaxScore}đ</span>
-                    <button type="button" className="cta-primary" disabled={!canPublish} onClick={handlePublish}>
-                      Xuất bản đề thi →
+                    <button type="button" className="cta-primary" disabled={!canPublish || saving} onClick={handlePublish}>
+                      {saving ? 'Đang lưu đề…' : isEditing ? 'Lưu thay đổi đề thi →' : 'Xuất bản đề thi →'}
                     </button>
                   </div>
                 </div>

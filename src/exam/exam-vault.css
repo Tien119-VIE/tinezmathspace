@@ -3632,6 +3632,13 @@
   }
 }
 
+.exam-card-admin-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .exam-card,
   .question-plate,

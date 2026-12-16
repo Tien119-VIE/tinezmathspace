@@ -1,6 +1,7 @@
-// LocalStorage Persistence Layer — Structured for seamless future Supabase migration.
-// Tables ready to map 1:1 -> public.exams, public.exam_attempts, public.mistake_vault_items
+// Persistence Layer — Supabase Cloud Primary (when configured & authenticated) + LocalStorage Fallback (Demo/Offline)
+// Maps 1:1 -> public.exams, public.exam_attempts, public.mistake_vault_items
 
+import { api, configured, db } from '../client';
 import { createDemoExams, createStarterVaultItems } from './demoExams';
 
 const KEYS = {
@@ -110,6 +111,169 @@ export function resetDemoExams() {
   const merged = [...demos, ...custom];
   safeWrite(KEYS.exams, merged);
   return merged;
+}
+
+// ---------- SUPABASE CLOUD EXAMS & ATTEMPTS ----------
+
+export function rowToExam(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    course_id: row.course_id,
+    title: row.title,
+    subtitle: row.subtitle || '',
+    preset: row.preset || 'thptqg',
+    durationMinutes: row.duration_minutes ?? row.durationMinutes ?? 90,
+    scoring: row.scoring || {},
+    questions: Array.isArray(row.questions) ? row.questions : [],
+    pdfPages: Array.isArray(row.pdf_pages ?? row.pdfPages) ? (row.pdf_pages ?? row.pdfPages) : [],
+    sourceMode: row.source_mode || row.sourceMode || 'latex',
+    rawLatex: row.raw_latex ?? row.rawLatex ?? '',
+    published: row.published !== false,
+    isDemo: false,
+    storageSource: 'supabase',
+    created_by: row.created_by || null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+export function rowToAttempt(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    exam_id: row.exam_id,
+    exam_title: row.exam_title,
+    preset: row.preset,
+    answers: row.answers || {},
+    flagged_ids: Array.isArray(row.flagged_ids) ? row.flagged_ids : [],
+    elapsedSeconds: row.elapsed_seconds ?? row.elapsedSeconds ?? 0,
+    grading: row.grading || {},
+    submitted_at: row.submitted_at,
+  };
+}
+
+function isMissingTableError(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return code === '42P01' || code === 'PGRST205' || msg.includes('could not find the table') || msg.includes('does not exist');
+}
+
+export async function fetchExamsFromCloud() {
+  if (!configured || !db) {
+    return { ok: false, source: 'local', exams: loadExams(), reason: 'not_configured' };
+  }
+  const { data, error } = await db
+    .from('exams')
+    .select('*')
+    .order('updated_at', { ascending: false });
+
+  if (error) {
+    return {
+      ok: false,
+      source: 'local',
+      missingTable: isMissingTableError(error),
+      error: error.message || 'Không thể tải danh sách đề thi từ Supabase.',
+      exams: loadExams(),
+    };
+  }
+
+  return {
+    ok: true,
+    source: 'supabase',
+    exams: (data || []).map(rowToExam).filter(Boolean),
+  };
+}
+
+export async function saveExamToCloud(exam) {
+  if (!configured || !db) {
+    const localRes = saveExamRecord(exam);
+    return { ...localRes, source: 'local' };
+  }
+  try {
+    const res = await api('admin', { action: 'saveExam', exam });
+    const saved = rowToExam(res.exam) || { ...exam, id: res.id || exam.id, storageSource: 'supabase' };
+    return { ok: true, exam: saved, source: 'supabase' };
+  } catch (err) {
+    return {
+      ok: false,
+      source: 'supabase',
+      error: err?.message || 'Không thể lưu đề thi lên Supabase.',
+    };
+  }
+}
+
+export async function deleteExamFromCloud(examId) {
+  if (!configured || !db) {
+    const exams = deleteExamRecord(examId);
+    return { ok: true, source: 'local', exams };
+  }
+  try {
+    await api('admin', { action: 'deleteExam', id: examId });
+    return { ok: true, source: 'supabase', id: examId };
+  } catch (err) {
+    return {
+      ok: false,
+      source: 'supabase',
+      error: err?.message || 'Không thể xóa đề thi trên Supabase.',
+    };
+  }
+}
+
+export async function fetchAttemptsFromCloud(userId) {
+  if (!configured || !db || !userId) {
+    return { ok: false, source: 'local', attempts: loadAttempts() };
+  }
+  const { data, error } = await db
+    .from('exam_attempts')
+    .select('*')
+    .eq('user_id', userId)
+    .order('submitted_at', { ascending: false })
+    .limit(40);
+
+  if (error) {
+    return { ok: false, source: 'local', attempts: loadAttempts(), error: error.message };
+  }
+  return {
+    ok: true,
+    source: 'supabase',
+    attempts: (data || []).map(rowToAttempt).filter(Boolean),
+  };
+}
+
+export async function saveAttemptToCloud(attempt, userId) {
+  if (!configured || !db || !userId || attempt.isDemoExam) {
+    return { ...saveAttemptRecord(attempt), source: 'local' };
+  }
+  const id = attempt.id || makeId('attempt');
+  const submitted_at = attempt.submitted_at || new Date().toISOString();
+  const row = {
+    id,
+    user_id: userId,
+    exam_id: attempt.exam_id,
+    exam_title: attempt.exam_title,
+    preset: attempt.preset || 'thptqg',
+    answers: attempt.answers || {},
+    flagged_ids: attempt.flagged_ids || [],
+    elapsed_seconds: Math.round(Number(attempt.elapsedSeconds) || 0),
+    grading: attempt.grading || {},
+    submitted_at,
+  };
+  const { data, error } = await db
+    .from('exam_attempts')
+    .insert(row)
+    .select()
+    .single();
+  if (error) {
+    // Graceful fallback to localStorage if exam_attempts migration hasn't been applied yet
+    return { ...saveAttemptRecord(attempt), source: 'local', warning: error.message };
+  }
+  return {
+    ok: true,
+    source: 'supabase',
+    attempt: rowToAttempt(data),
+  };
 }
 
 // ---------- ATTEMPTS ----------

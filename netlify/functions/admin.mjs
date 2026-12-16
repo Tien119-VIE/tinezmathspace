@@ -1,6 +1,42 @@
+import crypto from 'node:crypto';
 import {authorize,body,checked,fail,response,errorResponse} from './lib/auth.mjs';
 import {categories} from '../../shared/catalog.mjs';
 import {validateContent} from '../../shared/content.mjs';
+
+function validateExamPayload(raw) {
+  if (!raw || typeof raw !== 'object') throw fail('Dữ liệu đề thi không hợp lệ.');
+  const title = String(raw.title || '').trim();
+  if (!title || title.length > 200) throw fail('Tên đề thi là bắt buộc (tối đa 200 ký tự).');
+  const course_id = String(raw.course_id || '').trim();
+  if (!/^[a-z0-9-]{1,80}$/.test(course_id)) throw fail('Khóa học của đề thi không hợp lệ.');
+  const preset = raw.preset === 'vact' ? 'vact' : raw.preset === 'thptqg' ? 'thptqg' : '';
+  if (!preset) throw fail('Cấu trúc đề thi không hợp lệ (chỉ hỗ trợ THPTQG hoặc V-ACT).');
+  const duration_minutes = Math.round(Number(raw.durationMinutes ?? raw.duration_minutes ?? 90));
+  if (!Number.isFinite(duration_minutes) || duration_minutes < 5 || duration_minutes > 360) {
+    throw fail('Thời gian làm bài phải từ 5 đến 360 phút.');
+  }
+  if (!Array.isArray(raw.questions) || raw.questions.length === 0) {
+    throw fail('Đề thi phải có ít nhất 1 câu hỏi.');
+  }
+  const source_mode = raw.sourceMode === 'pdf' || raw.source_mode === 'pdf' ? 'pdf' : 'latex';
+  const idRaw = String(raw.id || '').trim();
+  const id = /^[a-zA-Z0-9_-]{3,120}$/.test(idRaw) ? idRaw : `exam-${crypto.randomUUID()}`;
+  return {
+    id,
+    course_id,
+    title,
+    subtitle: String(raw.subtitle || '').trim().slice(0, 300),
+    preset,
+    duration_minutes,
+    scoring: raw.scoring && typeof raw.scoring === 'object' ? raw.scoring : {},
+    questions: raw.questions,
+    pdf_pages: Array.isArray(raw.pdfPages ?? raw.pdf_pages) ? (raw.pdfPages ?? raw.pdf_pages) : [],
+    source_mode,
+    raw_latex: typeof (raw.rawLatex ?? raw.raw_latex) === 'string' ? (raw.rawLatex ?? raw.raw_latex) : '',
+    published: raw.published !== false,
+  };
+}
+
 export default async request=>{try{
  const {db,user}=await authorize(request),b=await body(request);let result={ok:true};
  if(b.action==='createUser'){
@@ -30,6 +66,22 @@ export default async request=>{try{
  }else if(b.action==='deleteLesson'){
   const old=checked(await db.from('lessons').select('source').eq('id',b.id).single());if(old.source==='sheet')throw fail('Bài từ Sheet: đặt Xuất bản = FALSE tại Sheet hoặc tắt xuất bản trong bản ghi đè.');
   checked(await db.from('lessons').delete().eq('id',b.id));
+ }else if(b.action==='saveExam'){
+  const payload=validateExamPayload(b.exam);
+  const now=new Date().toISOString();
+  const existingRes=await db.from('exams').select('id').eq('id',payload.id).maybeSingle();
+  if(existingRes.error)throw existingRes.error;
+  let saved;
+  if(existingRes.data){
+   saved=checked(await db.from('exams').update({...payload,updated_at:now}).eq('id',payload.id).select().single());
+  }else{
+   saved=checked(await db.from('exams').insert({...payload,created_by:user.id,created_at:now,updated_at:now}).select().single());
+  }
+  result={ok:true,id:saved.id,exam:saved};
+ }else if(b.action==='deleteExam'){
+  if(typeof b.id!=='string'||!b.id.trim())throw fail('Mã đề thi không hợp lệ.');
+  checked(await db.from('exams').delete().eq('id',b.id.trim()));
+  result={ok:true,id:b.id.trim()};
  }else throw fail('Thao tác không hỗ trợ.');
  checked(await db.from('audit_log').insert({actor:user.id,action:b.action,target:b.id||result.id||null}));return response(result);
 }catch(e){return errorResponse(e)}};

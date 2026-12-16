@@ -1,5 +1,5 @@
 // Trung tâm Công cụ Toán học (/tools)
-// Bento Grid Hub + 7 Interactive Academic Modules (lazy-loaded heavy simulators)
+// Clean Icon-First Uniform Grid Hub + Compact Single-Row Workspace Switcher
 
 import React, { lazy, Suspense } from 'react';
 import { FORMULAS_DATA } from '../formulasData';
@@ -16,80 +16,106 @@ const Space3DSimulator = lazy(() =>
   import('./Space3DSimulator').then(({ Space3DSimulator }) => ({ default: Space3DSimulator }))
 );
 
+function ToolIcon({ id }) {
+  switch (id) {
+    case 'vtable':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M3 9.5h18M8.5 4v16" />
+          <path d="M11 16.5l3-4 2.5 2.5 2.5-3.5" />
+        </svg>
+      );
+    case 'paramlab':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 16c2.5-7 5-7 7.5 0s5 7 8.5-4" />
+          <path d="M4 20h16" />
+          <circle cx="11.5" cy="20" r="2.2" fill="currentColor" />
+        </svg>
+      );
+    case 'graph2d':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 19h16M5 20V4" />
+          <path d="M6 16c3-8 6-8 9 0s4-6 5-10" />
+        </svg>
+      );
+    case 'space3d':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+          <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+        </svg>
+      );
+    case 'trigstats':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M3 12h18M12 3v18" />
+          <path d="M12 12l5.6-5.6" />
+          <circle cx="17.6" cy="6.4" r="1.8" fill="currentColor" />
+        </svg>
+      );
+    case 'formulas':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M18 5H7l6.5 7L7 19h11" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      );
+  }
+}
+
 const TOOL_CARDS = [
   {
     id: 'vtable',
-    kicker: 'KHẢO SÁT HÀM SỐ · SVG & TIKZ',
-    title: 'Tạo Bảng Biến Thiên chuẩn SGK',
-    desc: 'Nhập hàm bậc 3, bậc 4 trùng phương, phân thức 1/1 hoặc 2/1 — tự tính y\', cực trị, tiệm cận, vẽ SVG chuẩn SGK, Copy TikZ và tải PNG.',
-    meta: 'SVG · Copy TikZ · PNG',
+    title: 'Bảng Biến Thiên',
+    tag: 'SVG · TikZ · PNG',
     accent: 'cobalt',
-    wide: true,
   },
   {
     id: 'paramlab',
-    kicker: 'THAM SỐ M · REAL-TIME',
-    title: 'Đồ thị Tham số m (Slider Lab)',
-    desc: 'Thanh trượt m tùy chỉnh Min/Max/Step + Play/Pause tự chạy, tự động đánh dấu Cực đại, Cực tiểu và giao điểm trục tọa độ real-time.',
-    meta: 'Cực trị & Giao điểm',
+    title: 'Tham số m',
+    tag: 'Trượt m · Cực trị',
     accent: 'violet',
-    wide: false,
-  },
-  {
-    id: 'trigstats',
-    kicker: 'LƯỢNG GIÁC & THỐNG KÊ 12',
-    title: 'Vòng tròn Lượng giác & Mẫu ghép nhóm',
-    desc: 'Kéo điểm M trên vòng tròn đơn vị xem sin, cos, tan, cot trực tiếp; tính x̄, Q₁, Q₂, Q₃, ΔQ, s², s và vẽ Histogram Toán 12 mới.',
-    meta: '2 tab tương tác',
-    accent: 'emerald',
-    wide: false,
   },
   {
     id: 'graph2d',
-    kicker: 'MÔ PHỎNG 2D · OXY',
-    title: 'Đồ thị Nhiều Hàm số (Oxy)',
-    desc: 'Vẽ đồng thời nhiều biểu thức hàm số trên hệ trục Oxy, kéo zoom mượt và quan sát giao điểm trực quan.',
-    meta: '2D Interactive Canvas',
+    title: 'Đồ thị 2D Oxy',
+    tag: 'Đa hàm · Giao điểm',
     accent: 'cobalt',
-    wide: true,
   },
   {
     id: 'space3d',
-    kicker: 'HÌNH HỌC 3D · OXYZ',
-    title: 'Không gian 3D Oxyz (360°)',
-    desc: 'Xoay tự do 360°, dựng Điểm A(x,y,z), Vector, Mặt phẳng, Mặt cầu và tính nhanh khoảng cách, vị trí tương đối.',
-    meta: 'Lazy-loaded 3D Engine',
+    title: 'Không gian 3D Oxyz',
+    tag: 'Xoay 360° · Layer',
     accent: 'violet',
-    wide: false,
+  },
+  {
+    id: 'trigstats',
+    title: 'Lượng giác & Thống kê',
+    tag: 'Vòng tròn · Mẫu 12',
+    accent: 'emerald',
   },
   {
     id: 'formulas',
-    kicker: 'TRA CỨU NHANH · CTRL + K',
-    title: 'Thư viện Công thức Toán 10–12',
-    desc: 'Hệ thống công thức trọng tâm render KaTeX sắc nét theo lớp và chuyên đề, sao chép LaTeX hoặc lưu 1-click vào Mistake Vault.',
-    meta: `${FORMULAS_DATA.length} công thức chuẩn`,
+    title: 'Thư viện Công thức',
+    tag: `${FORMULAS_DATA.length} mục · KaTeX`,
     accent: 'emerald',
-    wide: false,
   },
   {
     id: 'scratchpad',
-    kicker: 'PHÁC THẢO · SCRATCHPAD',
-    title: 'Bảng nháp Toán học',
-    desc: 'Không gian giấy lưới chấm / ô ly sạch sẽ để phác thảo đồ thị, hình không gian và xuất ảnh PNG hoặc lưu vào Sổ tay.',
-    meta: 'Chuột & Bút cảm ứng',
-    accent: 'navy',
-    wide: true,
+    title: 'Bảng nháp Toán',
+    tag: 'Phác thảo · PNG',
+    accent: 'slate',
   },
-];
-
-const TOOL_TABS = [
-  ['vtable', 'Bảng biến thiên'],
-  ['paramlab', 'Tham số m'],
-  ['trigstats', 'Lượng giác & Thống kê'],
-  ['graph2d', 'Đồ thị 2D'],
-  ['space3d', '3D Oxyz'],
-  ['formulas', 'Công thức'],
-  ['scratchpad', 'Bảng nháp'],
 ];
 
 export function MathToolsHub({
@@ -103,42 +129,34 @@ export function MathToolsHub({
     <div className="tools-shell">
       {activeTool === 'hub' ? (
         <>
-          <section className="tools-hero">
-            <div>
-              <span className="eyebrow">TRUNG TÂM CÔNG CỤ TOÁN HỌC · /TOOLS</span>
-              <h1>Không gian Trực quan &amp; Tra cứu Toán học</h1>
-              <p>
-                Tập trung 100% vào tư duy toán học: lập Bảng biến thiên SGK, mô phỏng hàm chứa tham số m, Vòng tròn lượng giác, Thống kê Toán 12 mới, Không gian 3D Oxyz và tra cứu công thức (`Ctrl + K`).
-              </p>
+          <header className="tools-hub-bar">
+            <div className="tools-hub-title">
+              <h1>Công cụ Toán học</h1>
+              <span className="mini-chip mono-num">{TOOL_CARDS.length} công cụ</span>
             </div>
-            <div className="tools-hero-right">
-              <button type="button" className="cta-primary" onClick={onOpenCommandPalette}>
-                <span>Tra cứu nhanh Công thức</span>
-                <kbd className="kbd-hint mono-num">Ctrl + K</kbd>
-              </button>
-              <button type="button" className="cta-secondary" onClick={() => onSelectTool('vtable')}>
-                Tạo Bảng Biến Thiên →
-              </button>
-            </div>
-          </section>
+            <button type="button" className="tools-cmdk-btn" onClick={onOpenCommandPalette}>
+              <span>Tra cứu công thức</span>
+              <kbd className="mono-num">Ctrl + K</kbd>
+            </button>
+          </header>
 
-          <section className="tools-bento-grid" aria-label="Danh sách công cụ toán học">
+          <section className="tools-clean-grid" aria-label="Danh sách công cụ toán học">
             {TOOL_CARDS.map((card) => (
               <button
                 key={card.id}
                 type="button"
-                className={`tool-bento-card accent-${card.accent} ${card.wide ? 'is-wide' : ''}`}
+                className={`tool-tile accent-${card.accent}`}
                 onClick={() => onSelectTool(card.id)}
               >
-                <div className="tool-bento-top">
-                  <span className="tool-kicker mono-num">{card.kicker}</span>
-                  <span className="tool-meta-pill mono-num">{card.meta}</span>
+                <div className="tool-tile-head">
+                  <span className="tool-tile-icon">
+                    <ToolIcon id={card.id} />
+                  </span>
+                  <span className="tool-tile-arrow" aria-hidden="true">→</span>
                 </div>
-                <h2>{card.title}</h2>
-                <p>{card.desc}</p>
-                <div className="tool-bento-foot">
-                  <span>Mở công cụ</span>
-                  <span className="cta-arrow" aria-hidden="true">→</span>
+                <div className="tool-tile-copy">
+                  <strong>{card.title}</strong>
+                  <span className="mono-num">{card.tag}</span>
                 </div>
               </button>
             ))}
@@ -149,30 +167,34 @@ export function MathToolsHub({
           <header className="tools-topbar">
             <button
               type="button"
-              className="cta-secondary btn-sm"
+              className="tools-back-btn"
               onClick={() => onSelectTool('hub')}
+              title="Quay lại danh sách công cụ"
             >
-              ← Hub
+              ← Tất cả
             </button>
 
-            <div className="segmented-toggle compact tools-tab-strip" role="tablist" aria-label="Chuyển đổi công cụ toán học">
-              {TOOL_TABS.map(([id, label]) => (
+            <div className="tools-pill-nav" role="tablist" aria-label="Chuyển đổi công cụ toán học">
+              {TOOL_CARDS.map((card) => (
                 <button
-                  key={id}
+                  key={card.id}
                   type="button"
                   role="tab"
-                  aria-selected={activeTool === id}
-                  className={activeTool === id ? 'active' : ''}
-                  onClick={() => onSelectTool(id)}
+                  aria-selected={activeTool === card.id}
+                  className={`tools-pill-item ${activeTool === card.id ? 'active' : ''}`}
+                  onClick={() => onSelectTool(card.id)}
                 >
-                  {label}
+                  <span className="tools-pill-ico">
+                    <ToolIcon id={card.id} />
+                  </span>
+                  <span>{card.title}</span>
                 </button>
               ))}
             </div>
 
             <button
               type="button"
-              className="ribbon-btn mono-num"
+              className="ribbon-btn mono-num tools-topbar-cmdk"
               onClick={onOpenCommandPalette}
             >
               Ctrl + K
@@ -185,7 +207,7 @@ export function MathToolsHub({
             {activeTool === 'trigstats' && <TrigStatsTool />}
             {activeTool === 'graph2d' && <Graph2DSimulator />}
             {activeTool === 'space3d' && (
-              <Suspense fallback={<p role="status" className="loading-state">Đang tải mô phỏng không gian 3D Oxyz…</p>}>
+              <Suspense fallback={<p role="status" className="loading-state">Đang tải không gian 3D Oxyz…</p>}>
                 <Space3DSimulator />
               </Suspense>
             )}

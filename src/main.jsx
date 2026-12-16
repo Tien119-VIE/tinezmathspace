@@ -17,6 +17,12 @@ const MistakeVault = lazy(() => import('./vault/MistakeVault').then(({ MistakeVa
 const MathToolsHub = lazy(() => import('./tools/MathToolsHub').then(({ MathToolsHub }) => ({ default: MathToolsHub })));
 import { CommandPalette } from './tools/CommandPalette';
 import { SiteFooter } from './SiteFooter';
+import { ScheduleView } from './ScheduleView';
+import {
+  loadScheduleEvents,
+  mergeScheduleItems,
+  SCHEDULE_UPDATED_EVENT,
+} from './scheduleStorage';
 import {
   addVaultItem,
   addVaultItemsBatch,
@@ -117,10 +123,21 @@ export function App() {
   const [query, setQuery] = useState('');
   const vaultUserId = demo ? null : session?.user?.id || null;
   const [vaultItems, setVaultItems] = useState(() => loadVaultItems(null));
+  const [customSchedules, setCustomSchedules] = useState(() => loadScheduleEvents());
 
   useEffect(() => {
     setVaultItems(loadVaultItems(vaultUserId));
   }, [vaultUserId]);
+
+  useEffect(() => {
+    const syncSchedules = () => setCustomSchedules(loadScheduleEvents());
+    window.addEventListener(SCHEDULE_UPDATED_EVENT, syncSchedules);
+    window.addEventListener('storage', syncSchedules);
+    return () => {
+      window.removeEventListener(SCHEDULE_UPDATED_EVENT, syncSchedules);
+      window.removeEventListener('storage', syncSchedules);
+    };
+  }, []);
 
   // UI enhancement states (purely presentation/navigation)
   const [courseFilter, setCourseFilter] = useState('all');
@@ -273,6 +290,10 @@ export function App() {
   }
 
   const all = useMemo(() => lessons.map(effectiveLesson), [lessons]);
+  const mergedScheduleItems = useMemo(
+    () => mergeScheduleItems(customSchedules, all, courses),
+    [customSchedules, all, courses]
+  );
   const current = all.find((lesson) => lesson.id === selected);
   const activeCourse = courses.find((item) => item.id === course) || courses[0];
   const courseLessons = all.filter((lesson) => lesson.course_id === activeCourse?.id);
@@ -608,6 +629,8 @@ export function App() {
                 <ExamHub
                   vaultItems={vaultItems}
                   courses={courses}
+                  userId={vaultUserId}
+                  isDemo={demo}
                   canCreateExam={!demo && profile?.role === 'admin'}
                   canTakeExam={!demo && Boolean(session)}
                   onRequireLogin={goToLogin}
@@ -662,7 +685,21 @@ export function App() {
             )}
             {page === 'lesson' && current && <Lesson key={current.id} lesson={current} demo={demo} courseTitle={activeCourse?.title} progress={progress[current.id]} save={change => run(() => saveProgress(current.id, change))} back={() => setPage('courses')} />}
             {page === 'lesson' && !current && <Empty text="Bài học chưa khả dụng. Vui lòng kiểm tra quyền khóa học hoặc liên hệ thầy." />}
-            {page === 'calendar' && <><Section title="Lịch học & hạn bài tập" sub="Thời gian hiển thị theo giờ Việt Nam (UTC+7)." /><Schedule lessons={[...all].filter(l => l.scheduled_at || l.due_at).sort((a,b) => (a.scheduled_at || a.due_at).localeCompare(b.scheduled_at || b.due_at))} open={open} /></>}
+            {page === 'calendar' && (
+              <>
+                <Section
+                  title="Lịch học & hạn bài tập"
+                  sub="Theo dõi lịch học trực tiếp, lịch thi thử và hạn bài tập theo giờ Việt Nam (UTC+7)."
+                />
+                <ScheduleView
+                  items={mergedScheduleItems}
+                  courses={courses}
+                  onOpenLesson={open}
+                  isAdmin={profile?.role === 'admin'}
+                  onGoAdminSchedule={() => setPage('admin')}
+                />
+              </>
+            )}
             {page === 'account' && <section className="panel narrow">
               <h2>Tài khoản của bạn</h2><p>{demo ? 'Bạn đang trải nghiệm dữ liệu mẫu. Tiến độ và ghi chú chỉ lưu trong phiên này.' : session?.user.email}</p>
               <button className="ghost" onClick={() => demo ? goToLogin() : run(signOut)}>{demo ? 'Đăng nhập tài khoản thật' : 'Đăng xuất'}</button>
@@ -670,7 +707,11 @@ export function App() {
             </section>}
             {page === 'admin' && profile?.role === 'admin' && <Suspense fallback={<p role="status">Đang tải trang quản trị…</p>}><Admin courses={courses} lessons={lessons} refresh={refresh} run={run} /></Suspense>}
           </div>}
-          <SiteFooter onNavigate={navigateQuick} onOpenCommandPalette={() => setCmdOpen(true)} />
+          <SiteFooter
+            showCta={page === 'home'}
+            onNavigate={navigateQuick}
+            onOpenCommandPalette={() => setCmdOpen(true)}
+          />
         </main>
       </div>
       <CommandPalette

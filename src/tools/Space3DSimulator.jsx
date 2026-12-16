@@ -2,22 +2,36 @@
 // Supports 360° orbit rotation, Zoom, Points A(x,y,z), Vectors u(a,b,c), Planes Ax+By+Cz+D=0, and Spheres (I, R).
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useCanvasZoomLock } from './useCanvasZoomLock';
 
-const INITIAL_OBJECTS = [
-  { id: 'pt-1', kind: 'point', label: 'A', x: 2, y: 1, z: 3, color: '#2563EB', visible: true },
-  { id: 'vec-1', kind: 'vector', label: 'u', x: 3, y: 2, z: 2, color: '#059669', visible: true },
-  { id: 'pl-1', kind: 'plane', label: '(P)', a: 1, b: 1, c: 2, d: -4, color: '#2563EB', visible: true },
-  { id: 'sp-1', kind: 'sphere', label: '(S)', x: 1, y: 1, z: 1, r: 2.2, color: '#7C3AED', visible: true },
-];
+const LAYER_META = {
+  point: { label: 'Điểm', defaultName: 'A', color: '#2563EB' },
+  vector: { label: 'Vector', defaultName: 'u', color: '#059669' },
+  plane: { label: 'Mặt phẳng', defaultName: '(P)', color: '#2563EB' },
+  sphere: { label: 'Mặt cầu', defaultName: '(S)', color: '#7C3AED' },
+};
+
+function nextDefaultLabel(kind, objects) {
+  const count = objects.filter((o) => o.kind === kind).length;
+  if (kind === 'point') return String.fromCharCode(65 + (count % 26));
+  if (kind === 'vector') return ['u', 'v', 'w', 'n', 'a', 'b'][count % 6];
+  if (kind === 'plane') return ['(P)', '(Q)', '(R)', '(α)', '(β)'][count % 5];
+  return count === 0 ? '(S)' : `(S${count + 1})`;
+}
 
 export function Space3DSimulator() {
-  const [objects, setObjects] = useState(INITIAL_OBJECTS);
+  const [objects, setObjects] = useState([]);
   const [camera, setCamera] = useState({ yaw: 0.72, pitch: 0.42, zoom: 44 });
-  const [newKind, setNewKind] = useState('point');
-  const [draft, setDraft] = useState({ label: 'B', a: 1, b: 2, c: 1, d: -2, r: 2 });
+  const [addingKind, setAddingKind] = useState(null);
+  const [draft, setDraft] = useState({ label: 'A', a: 2, b: 1, c: 3, d: -4, r: 2 });
 
   const canvasRef = useRef(null);
   const dragRef = useRef(null);
+
+  const zoomLock = useCanvasZoomLock(canvasRef, (e) => {
+    const f = e.deltaY < 0 ? 1.1 : 0.9;
+    setCamera((c) => ({ ...c, zoom: Math.max(20, Math.min(95, c.zoom * f)) }));
+  });
 
   // Live geometric relations readout (Point-to-Plane distance & Sphere-Plane relative position)
   const relations = useMemo(() => {
@@ -273,108 +287,146 @@ export function Space3DSimulator() {
     ctx.restore();
   }, [objects, camera]);
 
+  function openLayerCreator(kind) {
+    setAddingKind(kind);
+    const label = nextDefaultLabel(kind, objects);
+    if (kind === 'point') setDraft({ label, a: 2, b: 1, c: 3, d: 0, r: 2 });
+    else if (kind === 'vector') setDraft({ label, a: 3, b: 2, c: 2, d: 0, r: 2 });
+    else if (kind === 'plane') setDraft({ label, a: 1, b: 1, c: 2, d: -4, r: 2 });
+    else setDraft({ label, a: 1, b: 1, c: 1, d: 0, r: 2.2 });
+  }
+
   function handleAddObject(e) {
     e.preventDefault();
+    if (!addingKind) return;
     const id = `obj-${Date.now()}`;
-    if (newKind === 'point') {
+    if (addingKind === 'point') {
       setObjects((prev) => [
         ...prev,
         { id, kind: 'point', label: draft.label || 'M', x: Number(draft.a) || 0, y: Number(draft.b) || 0, z: Number(draft.c) || 0, color: '#2563EB', visible: true },
       ]);
-    } else if (newKind === 'vector') {
+    } else if (addingKind === 'vector') {
       setObjects((prev) => [
         ...prev,
         { id, kind: 'vector', label: draft.label || 'v', x: Number(draft.a) || 1, y: Number(draft.b) || 0, z: Number(draft.c) || 1, color: '#059669', visible: true },
       ]);
-    } else if (newKind === 'plane') {
+    } else if (addingKind === 'plane') {
       setObjects((prev) => [
         ...prev,
-        { id, kind: 'plane', label: draft.label || '(Q)', a: Number(draft.a) || 1, b: Number(draft.b) || 1, c: Number(draft.c) || 1, d: Number(draft.d) || -3, color: '#2563EB', visible: true },
+        { id, kind: 'plane', label: draft.label || '(P)', a: Number(draft.a) || 1, b: Number(draft.b) || 1, c: Number(draft.c) || 1, d: Number(draft.d) || -3, color: '#2563EB', visible: true },
       ]);
-    } else if (newKind === 'sphere') {
+    } else if (addingKind === 'sphere') {
       setObjects((prev) => [
         ...prev,
-        { id, kind: 'sphere', label: draft.label || '(S2)', x: Number(draft.a) || 0, y: Number(draft.b) || 0, z: Number(draft.c) || 0, r: Math.max(0.3, Number(draft.r) || 2), color: '#7C3AED', visible: true },
+        { id, kind: 'sphere', label: draft.label || '(S)', x: Number(draft.a) || 0, y: Number(draft.b) || 0, z: Number(draft.c) || 0, r: Math.max(0.3, Number(draft.r) || 2), color: '#7C3AED', visible: true },
       ]);
     }
+    setAddingKind(null);
   }
 
   return (
     <div className="sim-split-layout">
       <aside className="sim-controls-col">
         <div className="sim-panel-head">
-          <strong>Đối tượng Không gian Oxyz</strong>
-          <span className="mini-chip mono-num">{objects.length} mục</span>
+          <strong>Lớp hình học (Layers)</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span className="mini-chip mono-num">{objects.length} lớp</span>
+            {objects.length > 0 && (
+              <button
+                type="button"
+                className="ribbon-btn"
+                onClick={() => setObjects([])}
+                title="Xóa toàn bộ các lớp"
+              >
+                Xóa hết
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Quick Add Form */}
-        <form className="oxyz-add-form" onSubmit={handleAddObject}>
-          <div className="segmented-toggle compact">
-            {[
-              ['point', 'Điểm'],
-              ['vector', 'Vector'],
-              ['plane', 'Mặt phẳng'],
-              ['sphere', 'Mặt cầu'],
-            ].map(([k, lbl]) => (
-              <button
-                key={k}
-                type="button"
-                className={newKind === k ? 'active' : ''}
-                onClick={() => {
-                  setNewKind(k);
-                  setDraft((d) => ({
-                    ...d,
-                    label: k === 'point' ? 'B' : k === 'vector' ? 'v' : k === 'plane' ? '(Q)' : '(S2)',
-                  }));
-                }}
-              >
-                {lbl}
+        {/* Layer Quick-Add Bar: Add only what you need */}
+        <div className="oxyz-layer-quickbar" role="group" aria-label="Thêm lớp hình học">
+          {[
+            ['point', '+ Điểm'],
+            ['vector', '+ Vector'],
+            ['plane', '+ Mặt phẳng'],
+            ['sphere', '+ Mặt cầu'],
+          ].map(([k, lbl]) => (
+            <button
+              key={k}
+              type="button"
+              className={`oxyz-layer-add-chip ${addingKind === k ? 'active' : ''}`}
+              onClick={() => (addingKind === k ? setAddingKind(null) : openLayerCreator(k))}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+
+        {/* Collapsible Add Form (only visible when user picks a layer type) */}
+        {addingKind && (
+          <form className="oxyz-add-form" onSubmit={handleAddObject}>
+            <div className="oxyz-form-head">
+              <strong>Thêm lớp {LAYER_META[addingKind].label}</strong>
+              <button type="button" className="sim-del-btn" onClick={() => setAddingKind(null)} aria-label="Đóng">
+                ×
               </button>
-            ))}
-          </div>
-
-          <div className="oxyz-inputs-grid">
-            <label>
-              <span>Tên</span>
-              <input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
-            </label>
-            <label>
-              <span>{newKind === 'plane' ? 'A' : 'x'}</span>
-              <input type="number" step="0.5" className="mono-num" value={draft.a} onChange={(e) => setDraft({ ...draft, a: e.target.value })} />
-            </label>
-            <label>
-              <span>{newKind === 'plane' ? 'B' : 'y'}</span>
-              <input type="number" step="0.5" className="mono-num" value={draft.b} onChange={(e) => setDraft({ ...draft, b: e.target.value })} />
-            </label>
-            <label>
-              <span>{newKind === 'plane' ? 'C' : 'z'}</span>
-              <input type="number" step="0.5" className="mono-num" value={draft.c} onChange={(e) => setDraft({ ...draft, c: e.target.value })} />
-            </label>
-            {newKind === 'plane' && (
+            </div>
+            <div className="oxyz-inputs-grid">
               <label>
-                <span>D</span>
-                <input type="number" step="0.5" className="mono-num" value={draft.d} onChange={(e) => setDraft({ ...draft, d: e.target.value })} />
+                <span>Tên</span>
+                <input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
               </label>
-            )}
-            {newKind === 'sphere' && (
               <label>
-                <span>Bán kính R</span>
-                <input type="number" step="0.2" min="0.3" className="mono-num" value={draft.r} onChange={(e) => setDraft({ ...draft, r: e.target.value })} />
+                <span>{addingKind === 'plane' ? 'A' : 'x'}</span>
+                <input type="number" step="0.5" className="mono-num" value={draft.a} onChange={(e) => setDraft({ ...draft, a: e.target.value })} />
               </label>
-            )}
-          </div>
-          <button type="submit" className="cta-primary btn-sm">
-            + Thêm vào không gian Oxyz
-          </button>
-        </form>
+              <label>
+                <span>{addingKind === 'plane' ? 'B' : 'y'}</span>
+                <input type="number" step="0.5" className="mono-num" value={draft.b} onChange={(e) => setDraft({ ...draft, b: e.target.value })} />
+              </label>
+              <label>
+                <span>{addingKind === 'plane' ? 'C' : 'z'}</span>
+                <input type="number" step="0.5" className="mono-num" value={draft.c} onChange={(e) => setDraft({ ...draft, c: e.target.value })} />
+              </label>
+              {addingKind === 'plane' && (
+                <label>
+                  <span>D</span>
+                  <input type="number" step="0.5" className="mono-num" value={draft.d} onChange={(e) => setDraft({ ...draft, d: e.target.value })} />
+                </label>
+              )}
+              {addingKind === 'sphere' && (
+                <label>
+                  <span>Bán kính R</span>
+                  <input type="number" step="0.2" min="0.3" className="mono-num" value={draft.r} onChange={(e) => setDraft({ ...draft, r: e.target.value })} />
+                </label>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button type="submit" className="cta-primary btn-sm" style={{ flex: 1 }}>
+                Thêm lớp {LAYER_META[addingKind].label}
+              </button>
+              <button type="button" className="ribbon-btn" onClick={() => setAddingKind(null)}>
+                Hủy
+              </button>
+            </div>
+          </form>
+        )}
 
-        {/* Active Objects List */}
+        {/* Active Layers List */}
         <div className="oxyz-obj-list">
+          {objects.length === 0 && (
+            <div className="oxyz-layer-empty">
+              <strong>Hệ trục Oxyz đang trống</strong>
+              <span>Chọn <em>+ Điểm</em>, <em>+ Vector</em>, <em>+ Mặt phẳng</em> hoặc <em>+ Mặt cầu</em> ở trên để thêm từng lớp khi cần.</span>
+            </div>
+          )}
           {objects.map((o) => (
-            <div key={o.id} className="oxyz-obj-row">
+            <div key={o.id} className={`oxyz-obj-row ${!o.visible ? 'is-hidden' : ''}`}>
               <button
                 type="button"
                 className="sim-color-dot"
+                title={o.visible ? 'Ẩn lớp này' : 'Hiện lớp này'}
                 style={{ background: o.visible ? o.color : '#CBD5E1' }}
                 onClick={() =>
                   setObjects((prev) =>
@@ -383,10 +435,13 @@ export function Space3DSimulator() {
                 }
               />
               <div className="oxyz-obj-copy mono-num">
-                <strong>{o.label}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <strong>{o.label}</strong>
+                  <span className="oxyz-layer-kind">{LAYER_META[o.kind]?.label}</span>
+                </div>
                 <small>
-                  {o.kind === 'point' && `Điểm (${o.x}; ${o.y}; ${o.z})`}
-                  {o.kind === 'vector' && `Vector (${o.x}; ${o.y}; ${o.z})`}
+                  {o.kind === 'point' && `(${o.x}; ${o.y}; ${o.z})`}
+                  {o.kind === 'vector' && `(${o.x}; ${o.y}; ${o.z})`}
                   {o.kind === 'plane' && `${o.a}x + ${o.b}y + ${o.c}z + (${o.d}) = 0`}
                   {o.kind === 'sphere' && `Tâm (${o.x};${o.y};${o.z}), R = ${o.r}`}
                 </small>
@@ -416,18 +471,26 @@ export function Space3DSimulator() {
         )}
       </aside>
 
-      <div className="sim-canvas-col">
+      <div ref={zoomLock.containerRef} className={`sim-canvas-col ${zoomLock.active ? 'is-zoom-active' : ''}`}>
         <div className="sim-canvas-toolbar">
-          <span className="mono-num sim-coords-pill">Kéo chuột xoay tự do 360° · Cuộn để Zoom</span>
+          <span className="mono-num sim-coords-pill">Kéo chuột xoay 360°</span>
           <div className="sim-zoom-controls">
+            <button
+              type="button"
+              className={`sim-lock-pill ${zoomLock.active ? 'active' : ''}`}
+              onClick={zoomLock.toggle}
+              title={zoomLock.active ? 'Nhấn để khóa cuộn chuột' : 'Chạm vào khung 3D để bật cuộn chuột phóng to'}
+            >
+              {zoomLock.active ? '✓ Cuộn Zoom: Bật' : 'Chạm để cuộn Zoom'}
+            </button>
             <button type="button" className="ribbon-btn" onClick={() => setCamera({ yaw: 0.72, pitch: 0.42, zoom: 44 })}>
-              Góc Oxyz
+              Oxyz
             </button>
             <button type="button" className="ribbon-btn" onClick={() => setCamera({ yaw: 0, pitch: 1.52, zoom: 44 })}>
-              Mặt Oxy
+              Oxy
             </button>
             <button type="button" className="ribbon-btn" onClick={() => setCamera({ yaw: 0, pitch: 0.05, zoom: 44 })}>
-              Mặt Oyz
+              Oyz
             </button>
             <button
               type="button"
@@ -450,6 +513,7 @@ export function Space3DSimulator() {
           ref={canvasRef}
           className="sim-canvas-surface"
           onPointerDown={(e) => {
+            zoomLock.activate();
             dragRef.current = { x: e.clientX, y: e.clientY, yaw: camera.yaw, pitch: camera.pitch };
           }}
           onPointerMove={(e) => {
@@ -466,11 +530,6 @@ export function Space3DSimulator() {
           }}
           onPointerLeave={() => {
             dragRef.current = null;
-          }}
-          onWheel={(e) => {
-            e.preventDefault();
-            const f = e.deltaY < 0 ? 1.1 : 0.9;
-            setCamera((c) => ({ ...c, zoom: Math.max(20, Math.min(95, c.zoom * f)) }));
           }}
         />
       </div>

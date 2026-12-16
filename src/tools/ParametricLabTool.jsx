@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { compileMathExpression, findAxisIntercepts } from '../../shared/mathEval.mjs';
 import { findLocalExtrema } from '../../shared/mathToolsEngine.mjs';
+import { useCanvasZoomLock } from './useCanvasZoomLock';
 
 const PARAM_PRESETS = [
   { label: 'Bậc 3: x³ − 3mx + 1', expr: 'x^3 - 3*m*x + 1', min: -3, max: 3, step: 0.1, init: 1 },
@@ -24,6 +25,11 @@ export function ParametricLabTool() {
   const canvasRef = useRef(null);
   const dragRef = useRef(null);
   const dirRef = useRef(1);
+
+  const zoomLock = useCanvasZoomLock(canvasRef, (e) => {
+    const f = e.deltaY < 0 ? 1.14 : 0.88;
+    setView((v) => ({ ...v, scale: Math.max(12, Math.min(200, v.scale * f)) }));
+  });
 
   // Smooth Play / Pause animation for parameter m
   useEffect(() => {
@@ -335,12 +341,20 @@ export function ParametricLabTool() {
         </div>
       </aside>
 
-      <div className="sim-canvas-col">
+      <div ref={zoomLock.containerRef} className={`sim-canvas-col ${zoomLock.active ? 'is-zoom-active' : ''}`}>
         <div className="sim-canvas-toolbar">
           <span className="mono-num sim-coords-pill">
             y = {expr} · m = {mVal.toFixed(2)}
           </span>
           <div className="sim-zoom-controls">
+            <button
+              type="button"
+              className={`sim-lock-pill ${zoomLock.active ? 'active' : ''}`}
+              onClick={zoomLock.toggle}
+              title={zoomLock.active ? 'Nhấn để khóa cuộn chuột' : 'Chạm vào đồ thị để bật cuộn chuột phóng to'}
+            >
+              {zoomLock.active ? '✓ Cuộn Zoom: Bật' : 'Chạm để cuộn Zoom'}
+            </button>
             <button type="button" className="ribbon-btn mono-num" onClick={() => setView((v) => ({ ...v, scale: Math.min(200, v.scale * 1.25) }))}>+</button>
             <button type="button" className="ribbon-btn mono-num" onClick={() => setView((v) => ({ ...v, scale: Math.max(12, v.scale * 0.8) }))}>−</button>
             <button type="button" className="ribbon-btn" onClick={() => setView({ cx: 0, cy: 0, scale: 54 })}>Về gốc O</button>
@@ -351,6 +365,7 @@ export function ParametricLabTool() {
           ref={canvasRef}
           className="sim-canvas-surface"
           onPointerDown={(e) => {
+            zoomLock.activate();
             dragRef.current = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy };
           }}
           onPointerMove={(e) => {
@@ -364,11 +379,6 @@ export function ParametricLabTool() {
           }}
           onPointerUp={() => { dragRef.current = null; }}
           onPointerLeave={() => { dragRef.current = null; }}
-          onWheel={(e) => {
-            e.preventDefault();
-            const f = e.deltaY < 0 ? 1.14 : 0.88;
-            setView((v) => ({ ...v, scale: Math.max(12, Math.min(200, v.scale * f)) }));
-          }}
         />
       </div>
     </div>

@@ -1,6 +1,7 @@
 // Interactive 2D Graph Simulator (Oxy) — Multi-function, Pan/Zoom, Axis Intercepts, Real-time Parameter `m`
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { compileMathExpression, findAxisIntercepts } from '../../shared/mathEval.mjs';
+import { useCanvasZoomLock } from './useCanvasZoomLock';
 
 const PALETTE = ['#2563EB', '#059669', '#7C3AED', '#EA580C', '#DB2777'];
 
@@ -26,6 +27,11 @@ export function Graph2DSimulator() {
   const canvasRef = useRef(null);
   const dragRef = useRef(null);
   const animDirRef = useRef(1);
+
+  const zoomLock = useCanvasZoomLock(canvasRef, (e) => {
+    const factor = e.deltaY < 0 ? 1.14 : 0.88;
+    setView((v) => ({ ...v, scale: Math.max(10, Math.min(220, v.scale * factor)) }));
+  });
 
   // Smooth real-time animation for parameter `m`
   useEffect(() => {
@@ -278,6 +284,7 @@ export function Graph2DSimulator() {
   }
 
   function handlePointerDown(e) {
+    zoomLock.activate();
     dragRef.current = { startX: e.clientX, startY: e.clientY, cx: view.cx, cy: view.cy };
   }
 
@@ -299,12 +306,6 @@ export function Graph2DSimulator() {
 
   function handlePointerUp() {
     dragRef.current = null;
-  }
-
-  function handleWheel(e) {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.14 : 0.88;
-    setView((v) => ({ ...v, scale: Math.max(10, Math.min(220, v.scale * factor)) }));
   }
 
   return (
@@ -438,12 +439,20 @@ export function Graph2DSimulator() {
       </aside>
 
       {/* Right Interactive 2D Canvas */}
-      <div className="sim-canvas-col">
+      <div ref={zoomLock.containerRef} className={`sim-canvas-col ${zoomLock.active ? 'is-zoom-active' : ''}`}>
         <div className="sim-canvas-toolbar">
           <span className="mono-num sim-coords-pill">
-            {cursorCoords ? `x = ${cursorCoords.x} · y = ${cursorCoords.y}` : 'Kéo để dịch chuyển · Cuộn để Zoom'}
+            {cursorCoords ? `x = ${cursorCoords.x} · y = ${cursorCoords.y}` : 'Kéo để di chuyển'}
           </span>
           <div className="sim-zoom-controls">
+            <button
+              type="button"
+              className={`sim-lock-pill ${zoomLock.active ? 'active' : ''}`}
+              onClick={zoomLock.toggle}
+              title={zoomLock.active ? 'Nhấn để khóa cuộn chuột' : 'Chạm vào đồ thị để bật cuộn chuột phóng to'}
+            >
+              {zoomLock.active ? '✓ Cuộn Zoom: Bật' : 'Chạm để cuộn Zoom'}
+            </button>
             <button
               type="button"
               className="ribbon-btn mono-num"
@@ -478,7 +487,6 @@ export function Graph2DSimulator() {
             handlePointerUp();
             setCursorCoords(null);
           }}
-          onWheel={handleWheel}
         />
       </div>
     </div>

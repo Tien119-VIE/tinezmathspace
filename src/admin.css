@@ -701,7 +701,33 @@
   font-size: 0.82rem;
 }
 
+.adm-schedule-form {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #F8FAFC;
+}
+
+.adm-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.adm-schedule-grid .studio-field select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #FFFFFF;
+  font-size: 0.86rem;
+  color: #0F172A;
+}
+
 @media (max-width: 1120px) {
+  .adm-schedule-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .adm-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -3,45 +3,51 @@
 
 import React, { useState } from 'react';
 
-export function SiteFooter({ onNavigate, onOpenCommandPalette }) {
+export function SiteFooter({ showCta = false, onNavigate, onOpenCommandPalette }) {
   const [infoModal, setInfoModal] = useState(null); // null | 'guide' | 'policy'
 
   return (
-    <footer className="tinez-footer" aria-label="Chân trang TinezMathSpace">
-      {/* TOP LUMINOUS AURORA GLASS CTA CARD (White-Canvas Edition inspired by Aurora Beam Glass) */}
-      <div className="aurora-stage">
-        <div className="aurora-beam" aria-hidden="true" />
-        <div className="aurora-card">
-          <div className="aurora-dots" aria-hidden="true" />
-          <div className="aurora-emblem" aria-hidden="true">
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="2" width="60" height="60" rx="16" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.38)" strokeWidth="2" />
-              <path d="M20 24 17 15l9 5 6-9 6 9 9-5-3 9-2 5H22z" fill="#FDE047" />
-              <path d="M32 41c-6-7-13-8-22-6l4 15c7-1 13 0 18 4 5-4 11-5 18-4l4-15c-9-2-16-1-22 6Z" fill="#FFFFFF" />
-            </svg>
-          </div>
-          <h2>Sẵn sàng hiểu sâu hơn và bứt phá điểm số?</h2>
-          <p>
-            Học và luyện thi Toán 10–12, Vật lý 12, THPTQG &amp; ĐGNL V-ACT cùng Tinez — trực quan bằng mô phỏng 2D/3D, tra cứu công thức tức thì và rèn luyện thực chiến.
-          </p>
-          <div className="aurora-actions">
-            <button
-              type="button"
-              className="aurora-cta-primary"
-              onClick={() => onNavigate('tools:hub')}
-            >
-              Mở Công cụ Toán học →
-            </button>
-            <button
-              type="button"
-              className="aurora-cta-glass"
-              onClick={onOpenCommandPalette}
-            >
-              Tra công thức <kbd className="mono-num">Ctrl + K</kbd>
-            </button>
+    <footer className={`tinez-footer ${showCta ? 'has-cta' : 'is-compact'}`} aria-label="Chân trang TinezMathSpace">
+      {/* HOME-ONLY UPGRADED LUMINOUS ACADEMIC CTA */}
+      {showCta && (
+        <div className="aurora-stage">
+          <div className="aurora-beam" aria-hidden="true" />
+          <div className="aurora-card">
+            <div className="aurora-grid-bg" aria-hidden="true" />
+            <div className="aurora-content">
+              <div className="aurora-badge-row">
+                <span className="aurora-pill">TINEZMATHSPACE · TOÁN THPT &amp; V-ACT</span>
+              </div>
+              <h2>Sẵn sàng hiểu sâu hơn và bứt phá điểm số?</h2>
+              <p>
+                Trực quan hóa mọi dạng hàm số, hình học Oxyz và luyện đề chuẩn cấu trúc ngay trên một không gian duy nhất.
+              </p>
+              <div className="aurora-actions">
+                <button
+                  type="button"
+                  className="aurora-cta-primary"
+                  onClick={() => onNavigate('tools:hub')}
+                >
+                  Khám phá Công cụ Toán →
+                </button>
+                <button
+                  type="button"
+                  className="aurora-cta-glass"
+                  onClick={onOpenCommandPalette}
+                >
+                  <span>Tra cứu nhanh</span>
+                  <kbd className="mono-num">Ctrl + K</kbd>
+                </button>
+              </div>
+              <div className="aurora-feature-strip" aria-label="Tính năng nổi bật">
+                <span>Bảng biến thiên SGK</span>
+                <span>Đồ thị 2D &amp; 3D Oxyz</span>
+                <span>Luyện đề &amp; Mistake Vault</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* BOTTOM CLEAN 4-COLUMN WHITE FOOTER */}
       <div className="footer-grid">
