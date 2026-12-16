@@ -916,22 +916,22 @@
    ========================================================================== */
 
 .tinez-footer {
-  margin-top: 36px;
-  padding-top: 10px;
+  margin-top: 24px;
+  padding-top: 6px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   border-top: 0;
 }
 
 .tinez-footer.is-compact {
-  margin-top: 28px;
+  margin-top: 20px;
   padding-top: 0;
 }
 
 .aurora-stage {
   position: relative;
-  padding: 10px 0 4px;
+  padding: 4px 0 0;
   isolation: isolate;
 }
 
@@ -954,8 +954,8 @@
   z-index: 1;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 44px 36px 38px;
-  border-radius: 26px;
+  padding: 26px 28px;
+  border-radius: 20px;
   text-align: center;
   color: #FFFFFF;
   overflow: hidden;
@@ -990,7 +990,7 @@
 }
 
 .aurora-badge-row {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .aurora-pill {
@@ -1009,20 +1009,20 @@
 
 .aurora-card h2 {
   position: relative;
-  margin: 0 0 10px;
-  font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+  margin: 0 0 6px;
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
   font-weight: 800;
   color: #FFFFFF;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   line-height: 1.2;
 }
 
 .aurora-card p {
   position: relative;
-  margin: 0 auto 24px;
+  margin: 0 auto 16px;
   max-width: 52ch;
-  font-size: 0.94rem;
-  line-height: 1.55;
+  font-size: 0.86rem;
+  line-height: 1.5;
   color: rgba(226, 232, 240, 0.88);
 }
 
@@ -1080,14 +1080,14 @@
 }
 
 .aurora-feature-strip {
-  margin-top: 22px;
-  padding-top: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 18px;
-  font-size: 0.76rem;
+  gap: 6px 16px;
+  font-size: 0.74rem;
   font-weight: 600;
   color: rgba(203, 213, 225, 0.9);
 }
@@ -1100,19 +1100,20 @@
 /* White Surface 4-Column Footer */
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.45fr 1fr 1fr 1fr;
-  gap: 24px;
-  padding: 28px 30px;
-  border-radius: 24px;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  gap: 16px 20px;
+  padding: 18px 22px;
+  border-radius: 18px;
   background: #FFFFFF;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
+  font-size: 0.82rem;
 }
 
 .footer-brand-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .footer-brand-mark {
