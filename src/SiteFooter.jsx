@@ -49,9 +49,9 @@ export function SiteFooter({ showCta = false, onNavigate, onOpenCommandPalette }
         </div>
       )}
 
-      {/* BOTTOM CLEAN 4-COLUMN WHITE FOOTER */}
-      <div className="footer-grid">
-        <div className="footer-brand-col">
+      {/* SLIM COMPACT WHITE FOOTER */}
+      <div className="footer-compact-card">
+        <div className="footer-compact-top">
           <div className="footer-brand-mark">
             <span className="footer-logo-sq" aria-hidden="true">Σ</span>
             <div>
@@ -61,90 +61,25 @@ export function SiteFooter({ showCta = false, onNavigate, onOpenCommandPalette }
               <small>HIỂU SÂU · VỮNG BƯỚC · TIẾN XA</small>
             </div>
           </div>
-          <p>
-            Không gian học tập &amp; luyện đề Toán THPT 10–12, Vật lý 12 và Đánh giá năng lực (V-ACT ĐHQG TP.HCM) trực quan, rõ lộ trình và tối ưu theo từng học viên.
-          </p>
+
+          <nav className="footer-inline-links" aria-label="Liên kết nhanh">
+            <button type="button" onClick={() => onNavigate('tools:hub')}>Công cụ Toán</button>
+            <button type="button" onClick={() => onNavigate('tools:formulas')}>Công thức</button>
+            <button type="button" onClick={() => onNavigate('page:exams')}>Luyện đề</button>
+            <button type="button" onClick={() => onNavigate('page:vault')}>Sổ tay</button>
+            <button type="button" onClick={() => onNavigate('page:calendar')}>Lịch học</button>
+            <button type="button" onClick={() => setInfoModal('guide')}>Hướng dẫn</button>
+            <button type="button" onClick={() => setInfoModal('policy')}>Quy định</button>
+          </nav>
+        </div>
+
+        <div className="footer-compact-bottom">
           <span className="footer-copyright">
-            © 2026 TinezMathSpace — Không gian học Toán trực tuyến cùng Tinez.
+            © 2026 TinezMathSpace · Toán THPT &amp; ĐGNL V-ACT
           </span>
-        </div>
-
-        <div className="footer-col">
-          <h3>Liên hệ chính thức (Mẫu)</h3>
-          <ul>
-            <li>
-              <span className="footer-contact-lbl">Hotline:</span>
-              <strong className="mono-num">09xx xxx xxx</strong>
-            </li>
-            <li>
-              <span className="footer-contact-lbl">Zalo hỗ trợ:</span>
-              <strong className="mono-num">09xx xxx xxx (Tinez)</strong>
-            </li>
-            <li>
-              <span className="footer-contact-lbl">Fanpage:</span>
-              <strong>TinezMathSpace · Học Toán cùng Tinez</strong>
-            </li>
-            <li>
-              <small>Thông tin liên hệ mẫu — cập nhật số thật khi triển khai chính thức.</small>
-            </li>
-          </ul>
-        </div>
-
-        <div className="footer-col">
-          <h3>Liên kết nhanh</h3>
-          <ul>
-            <li>
-              <button type="button" onClick={() => onNavigate('tools:hub')}>
-                Trung tâm Công cụ Toán học
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onNavigate('tools:formulas')}>
-                Thư viện Công thức Toán 10–12
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onNavigate('page:exams')}>
-                Phòng Luyện đề Thực chiến
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onNavigate('page:vault')}>
-                Sổ tay Công thức &amp; Lỗi sai
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onNavigate('page:courses')}>
-                Khóa học &amp; Lộ trình của tôi
-              </button>
-            </li>
-          </ul>
-        </div>
-
-        <div className="footer-col">
-          <h3>Hỗ trợ &amp; Quy định</h3>
-          <ul>
-            <li>
-              <button type="button" onClick={onOpenCommandPalette}>
-                Tra cứu nhanh bằng phím tắt (Ctrl + K)
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onNavigate('page:calendar')}>
-                Lịch học &amp; Hạn bài tập (UTC+7)
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => setInfoModal('guide')}>
-                Hướng dẫn sử dụng
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => setInfoModal('policy')}>
-                Quy định &amp; Bản quyền
-              </button>
-            </li>
-          </ul>
+          <span className="footer-contact-inline mono-num">
+            Hotline/Zalo (Mẫu): 09xx xxx xxx · Ctrl+K tra cứu nhanh
+          </span>
         </div>
       </div>
 
