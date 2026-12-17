@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderTikzToSvg } from '../../shared/tikzRender.mjs';
 
 const KATEX_MACROS = {
   '\\R': '\\mathbb{R}',
@@ -122,9 +123,36 @@ function renderTabularToHtml(colSpec, body) {
  * - Inline math `$...$`, `\(...\)`
  * into safe HTML with crisp KaTeX rendering.
  */
+const TIKZ_BLOCK_RE = /\\begin\{tikzpicture\}([\s\S]*?)\\end\{tikzpicture\}/g;
+
+function renderTikzBlock(body) {
+  try {
+    const svg = renderTikzToSvg(body, { renderText: (t) => renderRichMathHtml(t) });
+    if (svg) return `<div class="tikz-figure">${svg}</div>`;
+  } catch {
+    /* fall through to fallback */
+  }
+  return '<div class="tikz-figure tikz-fallback">Hình vẽ TikZ này chưa được hỗ trợ hiển thị.</div>';
+}
+
 export function renderRichMathHtml(text) {
-  const src = String(text || '');
+  let src = String(text || '');
   if (!src) return '';
+  src = src.replace(/\\(?:begin|end)\{center\}|\\centering\b/g, '');
+
+  if (src.includes('\\begin{tikzpicture}')) {
+    let out = '';
+    let last = 0;
+    let tm;
+    TIKZ_BLOCK_RE.lastIndex = 0;
+    while ((tm = TIKZ_BLOCK_RE.exec(src)) !== null) {
+      out += renderRichMathHtml(src.slice(last, tm.index));
+      out += renderTikzBlock(tm[1]);
+      last = TIKZ_BLOCK_RE.lastIndex;
+    }
+    out += renderRichMathHtml(src.slice(last));
+    return out;
+  }
 
   const mathEnvs =
     'align\\*?|aligned|gather\\*?|gathered|equation\\*?|eqnarray\\*?|cases|dcases|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|split';

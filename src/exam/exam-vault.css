@@ -3648,3 +3648,33 @@
     transition: none !important;
   }
 }
+
+/* TikZ figures rendered to inline SVG */
+.tikz-figure {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0;
+  overflow-x: auto;
+}
+.tikz-figure .tikz-svg {
+  max-width: 100%;
+  height: auto;
+  background: #FFFFFF;
+}
+.tikz-node-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1;
+  pointer-events: none;
+}
+.tikz-fallback {
+  padding: 12px 14px;
+  border: 1px dashed rgba(15, 23, 42, 0.22);
+  border-radius: 12px;
+  color: #64748B;
+  font-size: 0.82rem;
+}
