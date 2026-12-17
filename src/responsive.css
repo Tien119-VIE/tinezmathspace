@@ -1,0 +1,594 @@
+/* ==========================================================================
+   TinezMathSpace — Responsive layer (phone · iPad · desktop)
+   Loaded LAST so it refines refresh.css / tools.css / exam-vault.css / admin.css.
+   - Desktop  (>1024px): full sidebar (unchanged)
+   - iPad     (761–1024px): slim icon rail sidebar, roomier 2-col grids
+   - Phone    (<=760px): fixed bottom tab bar, compact top bar, canvas-first tools
+   ========================================================================== */
+
+/* ---------- Global safety: never allow sideways page scroll ---------- */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.workspace {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.content > *,
+.page-enter > * {
+  min-width: 0;
+}
+
+img,
+svg,
+canvas,
+video {
+  max-width: 100%;
+}
+
+.table-scroll,
+.adm-table-wrap,
+.preview-table-scroll,
+.latex-tabular-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.topbar-mobile-logo {
+  display: none;
+}
+
+/* ==========================================================================
+   iPad / small laptop: 761px – 1024px  → icon rail sidebar
+   ========================================================================== */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .sidebar {
+    width: 76px;
+    padding: 18px 10px 14px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sidebar .brand {
+    justify-content: center;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+
+  .sidebar .brand > div {
+    display: none;
+  }
+
+  .sidebar-nav {
+    width: 100%;
+    align-items: center;
+  }
+
+  .sidebar .nav {
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 14px;
+  }
+
+  .sidebar .nav .nav-label {
+    display: none;
+  }
+
+  .sidebar .nav .nav-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .sidebar .nav:hover:not(.active) {
+    transform: none;
+  }
+
+  .sidebar-quote {
+    display: none;
+  }
+
+  .identity-card {
+    justify-content: center;
+    padding: 12px 0 0;
+  }
+
+  .identity-meta,
+  .identity-action {
+    display: none;
+  }
+
+  .topbar {
+    padding: 0 20px;
+    min-height: 68px;
+  }
+
+  .topbar-search {
+    flex: 1 1 220px;
+    max-width: 420px;
+  }
+
+  .cmdk-trigger-pill {
+    display: none;
+  }
+
+  .content {
+    padding: 20px 24px 36px;
+  }
+
+  /* iPad uses 2 columns instead of a single stretched card column */
+  .course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exam-cards-grid,
+  .formula-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .access-toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+/* ==========================================================================
+   Tablet & phone shared (<= 1080px): tools & exam room stack nicely
+   ========================================================================== */
+@media (max-width: 1080px) {
+  /* Canvas first, controls below: users see the graph immediately */
+  .sim-split-layout .sim-canvas-col {
+    order: -1;
+  }
+
+  .sim-canvas-surface {
+    height: clamp(360px, 62vw, 520px);
+  }
+
+  .tools-stage-panel {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 1120px) {
+  /* Exam room: OMR sheet sits under the questions, so keep time visible */
+  .exam-right-col {
+    position: static;
+    max-height: none;
+  }
+
+  .omr-sheet {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .timer-card {
+    position: fixed;
+    right: 14px;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    z-index: 70;
+    width: auto;
+    min-width: 0;
+    padding: 8px 12px;
+    border-radius: 14px;
+    box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.5);
+  }
+
+  .timer-card .timer-label,
+  .timer-card .timer-progress-row {
+    display: none;
+  }
+
+  .timer-card .timer-card-top {
+    order: 2;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+
+  .timer-card .timer-clock {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+}
+
+/* Touch devices: drag/rotate canvases only after the first tap, so the page can still scroll */
+@media (pointer: coarse) {
+  .sim-canvas-surface {
+    touch-action: pan-y;
+  }
+
+  .sim-canvas-col.is-zoom-active .sim-canvas-surface {
+    touch-action: none;
+  }
+
+  .cmdk-trigger-pill {
+    display: none;
+  }
+
+  button,
+  .nav,
+  .filter-pill,
+  .ribbon-btn {
+    min-height: 40px;
+  }
+}
+
+/* ==========================================================================
+   Phone: <= 760px  → bottom tab bar + compact chrome
+   ========================================================================== */
+@media (max-width: 760px) {
+  .shell {
+    display: block;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ----- Sidebar → fixed bottom tab bar ----- */
+  .sidebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 60;
+    width: 100%;
+    height: auto;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 0;
+    overflow: visible;
+    border-right: 0;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 0;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 -8px 24px -12px rgba(15, 23, 42, 0.18);
+  }
+
+  .sidebar .brand,
+  .sidebar-quote,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar .nav {
+    flex: 0 0 auto;
+    min-width: 66px;
+    min-height: 54px;
+    padding: 7px 8px 6px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    border-radius: 14px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    scroll-snap-align: center;
+  }
+
+  .sidebar .nav .nav-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .sidebar .nav .nav-label {
+    display: block;
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sidebar .nav.active {
+    background: #EFF6FF;
+    color: var(--brand-primary);
+  }
+
+  /* ----- Top bar: logo + page title + actions, search on 2nd row (non sticky) ----- */
+  .topbar {
+    position: static;
+    height: auto;
+    min-height: 0;
+    padding: 12px 16px 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .topbar-left {
+    flex: 1 1 0;
+    gap: 10px;
+  }
+
+  .topbar-mobile-logo {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3B82F6, #1D4ED8);
+    color: #FFFFFF;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1rem;
+  }
+
+  .breadcrumb {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-search {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
+  .topbar-search input {
+    min-height: 44px;
+  }
+
+  .topbar-user .login-button {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .notif-popover {
+    right: -64px;
+    width: min(320px, calc(100vw - 24px));
+  }
+
+  .content {
+    padding: 14px 14px 24px;
+  }
+
+  /* Prevent iOS auto-zoom when focusing a field */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* ----- Cards & sections ----- */
+  .section-heading h2 {
+    font-size: 1.2rem;
+  }
+
+  .hero-bento {
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .exam-cards-grid,
+  .formula-cards-grid,
+  .tools-clean-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tools-clean-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tool-tile {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .tool-tile-copy strong {
+    font-size: 0.9rem;
+  }
+
+  .tools-hub-bar .tools-cmdk-btn {
+    display: none;
+  }
+
+  .tools-topbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .tools-pill-item {
+    padding: 8px 12px;
+  }
+
+  .tools-stage-panel {
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .sim-canvas-toolbar {
+    gap: 6px;
+  }
+
+  .sim-zoom-controls {
+    width: 100%;
+  }
+
+  .sim-coords-pill {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Admin */
+  .adm-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .adm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .adm-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .adm-schedule-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .adm-header-actions {
+    flex-wrap: wrap;
+  }
+
+  /* Modals fit the screen */
+  .modal-card {
+    width: min(560px, calc(100vw - 20px));
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+
+  /* Toast sits above the tab bar */
+  .access-toast {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ----- Footer on phones: tidy chips + stacked contact card ----- */
+  .tinez-footer {
+    margin-top: 18px;
+  }
+
+  .footer-compact-card {
+    padding: 18px 16px 12px;
+    border-radius: 18px;
+  }
+
+  .footer-main-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .footer-tagline {
+    max-width: none;
+  }
+
+  .footer-nav-cols {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .footer-nav-cols button {
+    margin: 0;
+    padding: 8px 13px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 9999px;
+    background: #F8FAFC;
+    font-size: 0.82rem;
+  }
+
+  .footer-contact-list li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 10px 14px;
+  }
+
+  .footer-compact-card .footer-compact-bottom {
+    margin-top: 16px;
+    text-align: center;
+  }
+
+  /* Aurora CTA on home */
+  .aurora-card {
+    padding: 22px 16px;
+    border-radius: 18px;
+  }
+
+  .aurora-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .aurora-actions > button {
+    justify-content: center;
+  }
+
+  .aurora-feature-strip {
+    gap: 4px 12px;
+    font-size: 0.7rem;
+  }
+
+  /* Exam room timer: sits above the tab bar */
+  .timer-card {
+    right: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tools-clean-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar .nav {
+    min-width: 60px;
+  }
+}
+
+/* iPad portrait & landscape polish for exam room / hub */
+@media (min-width: 761px) and (max-width: 1120px) {
+  .timer-card {
+    bottom: 16px;
+  }
+}
+
+@media (hover: none) {
+  .bento-course-card:hover,
+  .tool-tile:hover,
+  .exam-card:hover,
+  .sch-event-card:hover {
+    transform: none;
+  }
+}

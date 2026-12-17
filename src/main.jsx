@@ -145,6 +145,13 @@ export function App() {
     };
   }, []);
 
+  // Keep the active tab visible inside the horizontally scrollable mobile tab bar
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const el = document.querySelector('.sidebar-nav .nav.active');
+    el?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [page]);
+
   // UI enhancement states (purely presentation/navigation)
   const [courseFilter, setCourseFilter] = useState('all');
   const [globalSearch, setGlobalSearch] = useState('');
@@ -530,6 +537,7 @@ export function App() {
                 key={id}
                 type="button"
                 className={isActive ? 'nav active' : 'nav'}
+                title={label}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => {
                   setPage(id);
@@ -582,7 +590,7 @@ export function App() {
 
       <div className="workspace">
         <header className="topbar">
-          <div className="topbar-left"><div className="breadcrumb"><span>Học tập</span><span className="breadcrumb-sep" aria-hidden="true">/</span><b>{pageLabel}</b></div></div>
+          <div className="topbar-left"><span className="topbar-mobile-logo" aria-hidden="true">Σ</span><div className="breadcrumb"><span>Học tập</span><span className="breadcrumb-sep" aria-hidden="true">/</span><b>{pageLabel}</b></div></div>
           <div className="topbar-search" ref={searchWrapRef}>
             <svg className="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3.3 3.3" strokeLinecap="round" /></svg>
             <input type="search" aria-label="Tìm khóa học, bài học, chuyên đề" placeholder="Tìm khóa học, bài học, chuyên đề…" value={globalSearch} onFocus={() => setSearchOpen(true)} onChange={e => { setGlobalSearch(e.target.value); setSearchOpen(true); }} />
@@ -946,3 +954,4 @@ const root = import.meta.hot?.data.root || createRoot(document.getElementById('r
 if (import.meta.hot) import.meta.hot.data.root = root;
 root.render(<App />);
 import './refresh.css';
+import './responsive.css';
