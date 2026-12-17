@@ -78,7 +78,11 @@ export function SiteFooter({ showCta = false, onNavigate, onOpenCommandPalette }
             © 2026 TinezMathSpace · Toán THPT &amp; ĐGNL V-ACT
           </span>
           <span className="footer-contact-inline mono-num">
-            Hotline/Zalo (Mẫu): 09xx xxx xxx · Ctrl+K tra cứu nhanh
+            Liên hệ học tập qua các kênh thông tin như sau:
+            Hotline/Zalo : Liên hệ trực tiếp với thầy qua Zalo: Tiến Trần
+            Facebook: Cố gắng lên / Trần Tiến
+            Gmail: tptgaminga@gmail.com 
+            Tổ hợp phím: Ctrl+K tra cứu nhanh
           </span>
         </div>
       </div>
