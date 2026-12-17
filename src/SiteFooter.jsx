@@ -69,112 +69,66 @@ export function SiteFooter({
         </div>
       )}
 
-      {/* COMPACT WHITE FOOTER */}
+      {/* REDESIGNED 3-COLUMN FOOTER: BRAND | NAVIGATION | CONTACT */}
       <div className="footer-compact-card">
-        <div className="footer-compact-top">
-          <div className="footer-brand-mark">
-            <span
-              className="footer-logo-sq"
-              aria-hidden="true"
-            >
-              Σ
-            </span>
-
-            <div>
-              <strong>
-                Tinez<span>MathSpace</span>
-              </strong>
-
-              <small>
-                HIỂU SÂU · VỮNG BƯỚC · TIẾN XA
-              </small>
+        <div className="footer-main-grid">
+          <div className="footer-brand-block">
+            <div className="footer-brand-mark">
+              <span className="footer-logo-sq" aria-hidden="true">Σ</span>
+              <div>
+                <strong>
+                  Tinez<span>MathSpace</span>
+                </strong>
+                <small>HIỂU SÂU · VỮNG BƯỚC · TIẾN XA</small>
+              </div>
             </div>
+            <p className="footer-tagline">
+              Không gian học Toán THPT &amp; ĐGNL V-ACT: bài giảng, luyện đề và công cụ trực quan.
+            </p>
           </div>
 
-          <nav
-            className="footer-inline-links"
-            aria-label="Liên kết nhanh"
-          >
-            <button
-              type="button"
-              onClick={() => onNavigate('tools:hub')}
-            >
-              Công cụ Toán
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('tools:formulas')}
-            >
-              Công thức
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('page:exams')}
-            >
-              Luyện đề
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('page:vault')}
-            >
-              Sổ tay
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('page:calendar')}
-            >
-              Lịch học
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setInfoModal('guide')}
-            >
-              Hướng dẫn
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setInfoModal('policy')}
-            >
-              Quy định
-            </button>
+          <nav className="footer-nav-block" aria-label="Liên kết nhanh">
+            <h3>Khám phá</h3>
+            <div className="footer-nav-cols">
+              <button type="button" onClick={() => onNavigate('tools:hub')}>Công cụ Toán</button>
+              <button type="button" onClick={() => onNavigate('tools:formulas')}>Công thức</button>
+              <button type="button" onClick={() => onNavigate('page:exams')}>Luyện đề</button>
+              <button type="button" onClick={() => onNavigate('page:vault')}>Sổ tay</button>
+              <button type="button" onClick={() => onNavigate('page:calendar')}>Lịch học</button>
+              <button type="button" onClick={() => setInfoModal('guide')}>Hướng dẫn</button>
+              <button type="button" onClick={() => setInfoModal('policy')}>Quy định</button>
+            </div>
           </nav>
+
+          <div className="footer-contact-block">
+            <h3>Thông tin liên hệ học tập</h3>
+            <ul className="footer-contact-list">
+              <li>
+                <span>Zalo</span>
+                <strong>Tiến Trần</strong>
+              </li>
+              <li>
+                <span>Facebook</span>
+                <strong>Cố gắng lên / Trần Tiến</strong>
+              </li>
+              <li>
+                <span>Email</span>
+                <a href="mailto:tptgaminga@gmail.com">tptgaminga@gmail.com</a>
+              </li>
+              <li>
+                <span>Tra cứu nhanh</span>
+                <strong>
+                  <kbd>Ctrl</kbd> + <kbd>K</kbd>
+                </strong>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        {/* COPYRIGHT & CONTACT INFORMATION */}
         <div className="footer-compact-bottom">
           <span className="footer-copyright">
             © 2026 TinezMathSpace · Toán THPT &amp; ĐGNL V-ACT
           </span>
-
-          <div className="footer-contact-inline">
-            <strong>Thông tin liên hệ học tập</strong>
-
-            <div>
-              <b>Zalo:</b> Tiến Trần
-            </div>
-
-            <div>
-              <b>Facebook:</b> Cố gắng lên / Trần Tiến
-            </div>
-
-            <div>
-              <b>Email:</b>{' '}
-              <a href="mailto:tptgaminga@gmail.com">
-                tptgaminga@gmail.com
-              </a>
-            </div>
-
-            <div>
-              <b>Tra cứu nhanh:</b>{' '}
-              <kbd>Ctrl</kbd> + <kbd>K</kbd>
-            </div>
-          </div>
         </div>
       </div>
 
